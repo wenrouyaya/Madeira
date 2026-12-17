@@ -29,7 +29,7 @@ for arch in arm64ec aarch64; do
     sed "s|@GLOBAL_SOURCE_ROOT@|$R|g" "$R/dxmt/build-$arch-win.txt" > "$X"
     # ntdll/winecrt0/dbghelp import libraries are produced by the Wine targets.
     if [ ! -f "$B/build.ninja" ]; then
-        SDKROOT="$(xcrun --sdk macosx --show-sdk-path)" meson setup "$B" "$R/dxmt" \
+        PATH="${PATH#"$TC:"}" SDKROOT="$(xcrun --sdk macosx --show-sdk-path)" meson setup "$B" "$R/dxmt" \
             --cross-file "$X" --native-file "$R/dxmt/build-osx.txt" --buildtype release \
             -Dwine_build_path="$W" -Dwine_builtin_dll=true -Denable_nvapi=true
     fi

@@ -12,7 +12,9 @@ case "${1:-}" in
   vulkan-pe) deps=(meson ninja glslang) ;;
   *) echo "Unknown runtime component: ${1:-}" >&2; exit 2 ;;
 esac
-[ ${#deps[@]} -eq 0 ] || brew install "${deps[@]}"
+export HOMEBREW_NO_INSTALL_UPGRADE=1 HOMEBREW_NO_AUTO_UPDATE=1
+# Intel runners: a keg link conflict (python) makes brew exit non-zero although the tools installed
+[ ${#deps[@]} -eq 0 ] || brew install "${deps[@]}" || echo "brew install returned non-zero; continuing"
 if brew --prefix bison >/dev/null 2>&1; then
     export PATH="$(brew --prefix bison)/bin:$PATH"
 fi

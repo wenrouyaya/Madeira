@@ -152,7 +152,8 @@ endian = 'little'
 EOF
     cd "$D"
     if [ ! -f build-pe-i386/build.ninja ]; then
-        SDKROOT="$(xcrun --sdk macosx --show-sdk-path)" \
+        # Intel runner: native "clang" must be Apple clang, not llvm-mingw clang (arm64 default target)
+        PATH="${PATH#"$TC:"}" SDKROOT="$(xcrun --sdk macosx --show-sdk-path)" \
         meson setup --cross-file "$X" --native-file build-osx.txt --buildtype release \
             -Dwine_build_path="$B" -Dwine_builtin_dll=true build-pe-i386
     fi

@@ -425,7 +425,8 @@ jobs:
       - name: Rebuild missing 32-bit DLLs
         if: steps.cache-i386.outputs.cache-hit != 'true' && steps.transfer-i386.outcome != 'success'
         run: |
-          brew install meson ninja bison
+          export HOMEBREW_NO_INSTALL_UPGRADE=1 HOMEBREW_NO_AUTO_UPDATE=1
+          brew install meson ninja bison || true
           export PATH="$(brew --prefix bison)/bin:$PATH"
           tools/build/setup-llvm-mingw.sh
           xcodebuild -downloadComponent MetalToolchain
