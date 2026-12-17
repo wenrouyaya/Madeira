@@ -266,8 +266,8 @@ struct ControlPresetStore: Equatable {
     /// "Custom Layout N", the lowest N not taken.
     func nextCustomName() -> String {
         var n = 1
-        while named("自定义布局 \(n)") != nil { n += 1 }
-        return "自定义布局 \(n)"
+        while named("Custom Layout \(n)") != nil { n += 1 }
+        return "Custom Layout \(n)"
     }
 
     enum SaveResult: Equatable {
