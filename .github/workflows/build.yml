@@ -30,6 +30,12 @@ jobs:
       ipaenv: ${{ steps.sdk.outputs.ipa }}
     steps:
       - uses: actions/checkout@v4
+      - name: Map Homebrew paths for Intel runners
+        if: runner.arch == 'X64'
+        run: |
+          sudo mkdir -p /opt/homebrew
+          [ -e /opt/homebrew/opt ] || sudo ln -s /usr/local/opt /opt/homebrew/opt
+          [ -e /opt/homebrew/bin ] || sudo ln -s /usr/local/bin /opt/homebrew/bin
       - name: Check build reuse rules
         run: |
           python3 tests/host/check-build-inputs.py
@@ -63,6 +69,12 @@ jobs:
       MADEIRA_RUNTIME_SDK: ${{ needs.plan.outputs.sdk }}
     steps:
       - uses: actions/checkout@v4
+      - name: Map Homebrew paths for Intel runners
+        if: runner.arch == 'X64'
+        run: |
+          sudo mkdir -p /opt/homebrew
+          [ -e /opt/homebrew/opt ] || sudo ln -s /usr/local/opt /opt/homebrew/opt
+          [ -e /opt/homebrew/bin ] || sudo ln -s /usr/local/bin /opt/homebrew/bin
       - id: sdk
         run: bash tools/build/ci-input-key.sh
       - uses: actions/cache/restore@v4
@@ -92,6 +104,12 @@ jobs:
     timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
+      - name: Map Homebrew paths for Intel runners
+        if: runner.arch == 'X64'
+        run: |
+          sudo mkdir -p /opt/homebrew
+          [ -e /opt/homebrew/opt ] || sudo ln -s /usr/local/opt /opt/homebrew/opt
+          [ -e /opt/homebrew/bin ] || sudo ln -s /usr/local/bin /opt/homebrew/bin
       - id: sdk
         run: bash tools/build/ci-input-key.sh
       - id: cache
@@ -134,6 +152,12 @@ jobs:
       key: ${{ steps.key.outputs.key }}
     steps:
       - uses: actions/checkout@v4
+      - name: Map Homebrew paths for Intel runners
+        if: runner.arch == 'X64'
+        run: |
+          sudo mkdir -p /opt/homebrew
+          [ -e /opt/homebrew/opt ] || sudo ln -s /usr/local/opt /opt/homebrew/opt
+          [ -e /opt/homebrew/bin ] || sudo ln -s /usr/local/bin /opt/homebrew/bin
       - id: sdk
         run: bash tools/build/ci-input-key.sh
       - id: key
@@ -174,6 +198,12 @@ jobs:
       key: ${{ steps.key.outputs.key }}
     steps:
       - uses: actions/checkout@v4
+      - name: Map Homebrew paths for Intel runners
+        if: runner.arch == 'X64'
+        run: |
+          sudo mkdir -p /opt/homebrew
+          [ -e /opt/homebrew/opt ] || sudo ln -s /usr/local/opt /opt/homebrew/opt
+          [ -e /opt/homebrew/bin ] || sudo ln -s /usr/local/bin /opt/homebrew/bin
       - id: sdk
         run: bash tools/build/ci-input-key.sh
       - id: key
@@ -228,6 +258,12 @@ jobs:
       MADEIRA_RUNTIME_REUSE: '1'
     steps:
       - uses: actions/checkout@v4
+      - name: Map Homebrew paths for Intel runners
+        if: runner.arch == 'X64'
+        run: |
+          sudo mkdir -p /opt/homebrew
+          [ -e /opt/homebrew/opt ] || sudo ln -s /usr/local/opt /opt/homebrew/opt
+          [ -e /opt/homebrew/bin ] || sudo ln -s /usr/local/bin /opt/homebrew/bin
       - id: sdk
         run: bash tools/build/ci-input-key.sh
       - id: key
@@ -272,6 +308,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
+      - name: Map Homebrew paths for Intel runners
+        if: runner.arch == 'X64'
+        run: |
+          sudo mkdir -p /opt/homebrew
+          [ -e /opt/homebrew/opt ] || sudo ln -s /usr/local/opt /opt/homebrew/opt
+          [ -e /opt/homebrew/bin ] || sudo ln -s /usr/local/bin /opt/homebrew/bin
       - id: sdk
         run: bash tools/build/ci-input-key.sh
       - id: cache-llvm
