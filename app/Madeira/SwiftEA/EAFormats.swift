@@ -440,8 +440,8 @@ enum EAZipError: LocalizedError, Equatable {
     case bad(String)
     var errorDescription: String? {
         switch self {
-        case .noDirectory: return "EA's build file is not a zip Madeira can read (no central directory)."
-        case .bad(let what): return "EA's build file could not be read (\(what))."
+        case .noDirectory: return "EA 的版本文件不是 Madeira 可读取的 zip（缺少中央目录）。"
+        case .bad(let what): return "无法读取 EA 的版本文件（\(what)）。"
         }
     }
 }

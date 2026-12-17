@@ -20,19 +20,19 @@ enum SettingsPages {
 
         var title: String {
             switch self {
-            case .steam: return "Steam and Dock"
+            case .steam: return "Steam 与 Dock"
             case .gog: return "GOG"
             case .itch: return "itch.io"
             case .epic: return "Epic Games"
             case .ea: return "EA app"
-            case .runtimes: return "Runtimes"
+            case .runtimes: return "运行库"
             case .graphics: return "Graphics"
             case .display: return "Display"
-            case .memory: return "Memory and sync"
-            case .pointer: return "Pointer and touch"
+            case .memory: return "内存与同步"
+            case .pointer: return "指针与触控"
             case .jit: return "JIT"
             case .signing: return "Signing"
-            case .saves: return "Saves and backups"
+            case .saves: return "存档与备份"
             case .drives: return "External drives"
             case .appearance: return "Appearance"
             case .advanced: return "Advanced"
@@ -80,8 +80,8 @@ enum SettingsPages {
 
     /// The rows of the Settings tab, in groups.
     static let groups: [(String?, [Page])] = [
-        ("Getting games", [.steam, .gog, .itch, .epic, .ea, .runtimes]),
-        ("Running games", [.graphics, .display, .memory, .pointer]),
+        ("获取游戏", [.steam, .gog, .itch, .epic, .ea, .runtimes]),
+        ("运行游戏", [.graphics, .display, .memory, .pointer]),
         ("Device", [.jit, .signing, .saves, .drives]),
         (nil, [.appearance, .advanced, .credits]),
     ]
@@ -192,7 +192,7 @@ struct SettingsPageView: View {
             Section {
                 Button("All settings") { sheet = .allSettings }
             } footer: {
-                Text("Every option Madeira reads from madeira.cfg, by subsystem.")
+                Text("Madeira 从 madeira.cfg 读取的所有选项，按子系统分类。")
             }
         case .credits: SettingsCreditsSection()
         }
@@ -205,11 +205,11 @@ struct SettingsPageView: View {
             Text("Flowing chrome on the bars and the Desktop button. Off, they use the system's Liquid Glass.")
         }
         Section {
-            Picker("Touch control buttons", selection: $controlStyle) {
+            Picker("触控按钮样式", selection: $controlStyle) {
                 ForEach(TouchControlStyle.styles, id: \.id) { Text($0.name).tag($0.id) }
             }
         } footer: {
-            Text("Glass is the system's Liquid Glass. Solid draws each button as a plain opaque disc; a game's Opacity slider still fades them.")
+            Text("Glass 即系统的 Liquid Glass 效果。Solid 会把每个按钮绘制为普通的不透明圆片；游戏的「不透明度」滑块仍可让它们变淡。")
         }
         Section {
             Toggle("New library grid", isOn: $zoomableGrid)
@@ -233,15 +233,15 @@ struct SettingsPageView: View {
 struct SettingsCreditsSection: View {
     var body: some View {
         Section {
-            MadeiraCredit(name: "Will Faust", handle: "willfaust", role: "Created Madeira")
-            MadeiraCredit(name: "Nick", handle: "125hz", role: "32-bit game support, the game library and Madeira Dock")
-            MadeiraCredit(name: "Jfishin", handle: "Jfishin", role: "The original native Steam sign-in, library and downloads")
-            MadeiraCredit(name: "Jesse", handle: "JesseLovelace", role: "Steam Cloud saves, faster game launches, and fixes that let more games run")
-            MadeiraCredit(name: "Dan Perks", handle: "danperks", role: "In-app JIT without StikDebug, and pairing without a computer")
-            MadeiraCredit(name: "bahacan16", handle: "bahacan16", role: "Direct3D 12 and DXMT fixes, game launcher windows, per-game settings, PlayStation controllers, and save backups")
-            MadeiraCredit(name: "spitefulowl", handle: "spitefulowl", role: "Wine and FEX runtime fixes, DXMT texture and memory fixes, audio, the swap tier, and library launch options")
-            MadeiraCredit(name: "meshoklv", handle: "meshoklv", role: "Controller fixes for games that ship their own XInput or need focus, touch taps that stay off the mouse, and a crash-guard fix")
-            MadeiraCredit(name: "TheHadesc", handle: "TheHadesc", role: "Madeira Dock starts for games whose Steam launch entries do not start at zero, and a touch gamepad that survives the in-game keyboard")
+            MadeiraCredit(name: "Will Faust", handle: "willfaust", role: "Madeira 作者")
+            MadeiraCredit(name: "Nick", handle: "125hz", role: "32 位游戏支持、游戏库和 Madeira Dock")
+            MadeiraCredit(name: "Jfishin", handle: "Jfishin", role: "最初的原生 Steam 登录、游戏库和下载功能")
+            MadeiraCredit(name: "Jesse", handle: "JesseLovelace", role: "Steam Cloud 存档、更快的游戏启动，以及让更多游戏能运行的修复")
+            MadeiraCredit(name: "Dan Perks", handle: "danperks", role: "无需 StikDebug 的 App 内 JIT，以及无需电脑的配对")
+            MadeiraCredit(name: "bahacan16", handle: "bahacan16", role: "Direct3D 12 和 DXMT 修复、游戏启动器窗口、单独游戏设置、PlayStation 手柄支持和存档备份")
+            MadeiraCredit(name: "spitefulowl", handle: "spitefulowl", role: "Wine 和 FEX 运行时修复、DXMT 纹理与内存修复、音频、交换层，以及游戏库启动选项")
+            MadeiraCredit(name: "meshoklv", handle: "meshoklv", role: "针对自带 XInput 或需要焦点的游戏的手柄修复、不会误触鼠标的触控轻点，以及一个崩溃防护修复")
+            MadeiraCredit(name: "TheHadesc", handle: "TheHadesc", role: "支持 Steam 启动项不从零开始的游戏的 Madeira Dock 启动，以及在游戏内键盘弹出后仍可用的触控手柄")
         } header: { Text("Credits") } footer: {
             Text("Madeira is built on Wine, FEX-Emu, DXMT by Feifan He (3Shain) with the Direct3D 9 frontend by David Acevedo (dacevedo12), rpmalloc by Mattias Jansson, StikDebug, StikJIT and idevice. Thank you to everyone who contributes to these projects.")
         }

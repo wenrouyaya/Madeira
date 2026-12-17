@@ -541,12 +541,12 @@ enum DockInstallScripts {
         }
         guard items.contains(where: { $0.status != .done }) else { return nil }
         var parts: [String] = []
-        if !names(.pending).isEmpty { parts.append("Runs first: " + names(.pending)) }
-        if !names(.done).isEmpty { parts.append("Already done: " + names(.done)) }
-        if !names(.missing).isEmpty { parts.append("Installer file missing: " + names(.missing)) }
-        if !names(.unsupported).isEmpty { parts.append("Cannot run in this build: " + names(.unsupported)) }
-        if !names(.limit).isEmpty { parts.append("Next start: " + names(.limit)) }
-        return "One-time installs. " + parts.joined(separator: ". ") + "."
+        if !names(.pending).isEmpty { parts.append("先运行：" + names(.pending)) }
+        if !names(.done).isEmpty { parts.append("已完成：" + names(.done)) }
+        if !names(.missing).isEmpty { parts.append("缺少安装程序文件：" + names(.missing)) }
+        if !names(.unsupported).isEmpty { parts.append("此版本无法运行：" + names(.unsupported)) }
+        if !names(.limit).isEmpty { parts.append("下次启动：" + names(.limit)) }
+        return "一次性安装。" + parts.joined(separator: ". ") + "."
     }
 
     /// A program's label for logs, the batch and the sheet: the entry name, reduced to
@@ -737,10 +737,10 @@ enum DockInstallers {
     /// and start a Windows service of its own (DockGameSession.isMicrosoftKey; the game session's
     /// service manager decision reads this).
     private(set) static var thirdPartyInstalls = 0
-    nonisolated static let restartWords = "To start the game, restart Madeira: swipe it away in the app switcher, open it again and start the game."
+    nonisolated static let restartWords = "要启动游戏，请重启 Madeira：在 App 切换器中将其上滑关闭，再重新打开并启动游戏。"
     /// What the starting screen says once the installs ended, until the session has closed (the
     /// wineserver writes the registry to disk as it stops; Madeira asks for the restart then).
-    nonisolated static let closingWords = "This session now closes. Madeira asks you to restart it when it has; wait for that."
+    nonisolated static let closingWords = "本次会话即将关闭。关闭后 Madeira 会提示你重启，请稍候。"
     /// madeira-bcd: the game's lines a session of one-time installs runs without. Social Club's
     /// layout 2 (env.MADEIRA_SC_PA_POOLS) and RDR2's hold (env.MADEIRA_RDR2_VA_HOLD) take the
     /// 4 GB slots 32-bit programs run in, so the Visual C++ setups' second 32-bit process could
@@ -905,10 +905,10 @@ enum DockInstallers {
     /// as GameNative (Wine on Android) does. Newer .NET (Core, 5+) setups still run.
     nonisolated static func runnable(_ process: SteamInstallProcess, drive: URL, has32Bit: Bool, hasMsiexec: Bool,
                                      skipDotNet: Bool = false) -> String? {
-        if skipDotNet && isDotNetFramework(process) { return "Wine's own .NET is used" }
-        if process.executable.lowercased().hasSuffix(".msi") { return hasMsiexec ? nil : "Windows Installer package" }
+        if skipDotNet && isDotNetFramework(process) { return "使用 Wine 自带的 .NET" }
+        if process.executable.lowercased().hasSuffix(".msi") { return hasMsiexec ? nil : "Windows Installer 安装包" }
         guard let file = resolve(process.executable, drive: drive), let machine = machine(file) else { return nil }
-        return machine == 0x14c && !has32Bit ? "32-bit installer" : nil
+        return machine == 0x14c && !has32Bit ? "32 位安装程序" : nil
     }
 
     /// A .NET Framework 2.0-4.x setup: its file name (as Microsoft and
@@ -1178,13 +1178,13 @@ enum DockInstallers {
                                 "key=\(run.hive == .machine ? "HKLM" : "HKCU")\\\(run.key) recorded=\(recorded) minimum=\(run.value)\(lastRun)")
         }
         if skipped {
-            note = "One-time installs skipped. To run them, choose Run at next start under One-time installs."
+            note = "已跳过一次性安装。如需运行，请在「一次性安装」中选择「下次启动时运行」。"
         } else {
             note = DockInstallScripts.note(items)
             if installsOnly {
-                note = (note.map { $0 + " " } ?? "") + "This start runs only them; afterwards restart Madeira and start the game again."
+                note = (note.map { $0 + " " } ?? "") + "本次启动只运行这些安装；完成后请重启 Madeira 并再次启动游戏。"
             } else if serverSync && madsyncConfigured {
-                note = (note.map { $0 + " " } ?? "") + "This start uses Wine's standard synchronization instead of madsync; the next start uses madsync again."
+                note = (note.map { $0 + " " } ?? "") + "本次启动使用 Wine 的标准同步机制而非 madsync；下次启动将重新使用 madsync。"
             }
         }
         // Those still not recorded and not run again now are named in the note, so an
@@ -1194,7 +1194,7 @@ enum DockInstallers {
         }.map { DockInstallScripts.label($0.process.run) }
         if !stillUnfinished.isEmpty {
             let names = stillUnfinished.joined(separator: ", ")
-            let words = "Last run did not finish: \(names) (its installer never closed). If it installed, choose Record as done under One-time installs."
+            let words = "上次运行未完成：\(names)（其安装程序未关闭）。如果已安装成功，请在「一次性安装」中选择「标记为已完成」。"
             note = (note.map { $0 + " " } ?? "") + words
             LogStore.shared.log("[dock-installers] app=\(app) unfinished=\(stillUnfinished.joined(separator: ",")): the last batch started it and saw no exit status")
         }
@@ -1279,7 +1279,7 @@ enum DockInstallers {
     static func poll(drive: URL, now: Date = Date()) -> String? {
         guard script != nil else { return nil }
         let file = drive.appendingPathComponent(resultName)
-        guard let contents = try? Data(contentsOf: file), contents.count <= 16384 else { return "Starting this game's one-time installs…" }
+        guard let contents = try? Data(contentsOf: file), contents.count <= 16384 else { return "正在启动此游戏的一次性安装…" }
         let results = DockInstallScripts.results(String(decoding: contents, as: UTF8.self))
         if let services = results.services, logged.insert("services").inserted {
             LogStore.shared.log("[dock-installers] services=\(services)", level: services == "failed" || services == "timeout" ? .error : .info)
@@ -1295,15 +1295,15 @@ enum DockInstallers {
             LogStore.shared.log("[dock-installers] exit \(index)/\(results.total) program=\(results.started[index] ?? "") status=\(status) " +
                                 (ok ? "succeeded; recorded at the next start" : "failed; not recorded"), level: ok ? .info : .error)
         }
-        let failures = failed.isEmpty ? "" : "\nFailed: " + failed.joined(separator: ", ")
+        let failures = failed.isEmpty ? "" : "\n失败：" + failed.joined(separator: ", ")
         if let running = results.running {
             if runningSince?.index != running { runningSince = (running, now) }
             let seconds = max(0, Int(now.timeIntervalSince(runningSince?.at ?? now)))
             let program = results.started[running] ?? ""
-            var text = "Running one-time install \(running) of \(max(results.total, running)): \(program)…"
+            var text = "正在运行一次性安装（第 \(running) 个，共 \(max(results.total, running)) 个）：\(program)…"
             if seconds >= stallSeconds {
-                let hint = "If its window no longer changes, it may have finished without closing. Ending the session leaves it unrecorded; Record as done under One-time installs records it."
-                text += " (\(seconds / 60) min)\n" + hint
+                let hint = "如果它的窗口不再变化，可能已完成但未关闭。结束会话将不会记录它；在「一次性安装」中选择「标记为已完成」即可记录。"
+                text += "（\(seconds / 60) 分钟）\n" + hint
                 if logged.insert("stall\(running)").inserted {
                     let line = "[dock-installers] still running \(running)/\(results.total) program=\(program) after \(seconds) s; the host waits for it (an installer window that never closes keeps the batch here)"
                     LogStore.shared.log(line, level: .error)
@@ -1311,7 +1311,7 @@ enum DockInstallers {
             }
             return text + failures
         }
-        guard results.ended else { return "Running this game's one-time installs…" + failures }
+        guard results.ended else { return "正在运行此游戏的一次性安装…" + failures }
         let total = max(results.total, results.exits.count), succeeded = results.exits.count - failed.count
         if logged.insert("end").inserted {
             finishedAt = Date()
@@ -1319,7 +1319,7 @@ enum DockInstallers {
                                 (installsOnly ? "the session ends, the game starts after a restart" : "the host starts next"))
         }
         allSucceeded = total > 0 && succeeded == total
-        return "One-time installs finished: \(succeeded) of \(total) succeeded." + failures
+        return "一次性安装已完成：\(total) 个中成功 \(succeeded) 个。" + failures
     }
 
     /// madeira-bcd: the batch ended and every program in it succeeded (poll).
@@ -1329,7 +1329,7 @@ enum DockInstallers {
     /// owner's words (2026-10-12): all succeeded, or the count and the failed programs. `ended`
     /// is poll's text, nil when the batch never ended.
     static func restartNotice(_ ended: String?) -> String {
-        if allSucceeded { return "One-time installs completed successfully. Close Madeira and open it again to play the game." }
-        return (ended ?? "One-time installs ended.") + "\nClose Madeira and open it again to play the game."
+        if allSucceeded { return "一次性安装已全部成功完成。请关闭 Madeira 并重新打开以开始游戏。" }
+        return (ended ?? "一次性安装已结束。") + "\n请关闭 Madeira 并重新打开以开始游戏。"
     }
 }

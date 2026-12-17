@@ -25,9 +25,9 @@ enum EpicDownloadError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .diskSpace(let needed):
-            return "Not enough free space on this device: this download needs about \(ByteCountFormatter.string(fromByteCount: needed, countStyle: .file)) more. Free some space, then try again."
-        case .chunk(let reason): return "A game file could not be downloaded from Epic (\(reason)). Try again to continue."
-        case .noServers: return "Epic did not name a download server for this game."
+            return "设备可用空间不足：此下载还需要约 \(ByteCountFormatter.string(fromByteCount: needed, countStyle: .file)) 空间。请释放一些空间后重试。"
+        case .chunk(let reason): return "无法从 Epic 下载某个游戏文件（\(reason)）。请重试以继续。"
+        case .noServers: return "Epic 没有为此游戏指定下载服务器。"
         }
     }
 }

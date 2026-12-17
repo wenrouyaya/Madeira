@@ -66,8 +66,8 @@ struct WineGeckoPin {
     func refresh() { installed = Self.available }
 
     var status: String {
-        if let progress { return "Downloading… \(Int((progress * 100).rounded()))%" }
-        return installed ? "Wine Gecko \(WineGeckoPin.version) is ready" : "Not downloaded"
+        if let progress { return "正在下载… \(Int((progress * 100).rounded()))%" }
+        return installed ? "Wine Gecko \(WineGeckoPin.version) 已就绪" : "未下载"
     }
 
     private func log(_ line: String) { LogStore.shared.log("[wine-gecko] " + line) }
@@ -95,7 +95,7 @@ struct WineGeckoPin {
             var values = URLResourceValues(); values.isExcludedFromBackup = true
             var url = root; try url.setResourceValues(values)
         } catch {
-            fail("Could not prepare the Wine Gecko folder: \(error.localizedDescription)"); return
+            fail("无法准备 Wine Gecko 文件夹：\(error.localizedDescription)"); return
         }
         queue = Self.missing
         count = queue.count
@@ -125,10 +125,10 @@ struct WineGeckoPin {
             if failure == nil, let temp {
                 do {
                     if let http = response as? HTTPURLResponse, http.statusCode != 200 {
-                        throw WineMonoInstallError.message("WineHQ answered \(http.statusCode).")
+                        throw WineMonoInstallError.message("WineHQ 返回了 \(http.statusCode)。")
                     }
                     guard try WineMonoInstaller.sha256(of: temp) == pin.sha256 else {
-                        throw WineMonoInstallError.message("The download does not match Wine Gecko \(WineGeckoPin.version) (\(pin.arch)).")
+                        throw WineMonoInstallError.message("下载的文件与 Wine Gecko \(WineGeckoPin.version)（\(pin.arch)）不匹配。")
                     }
                     let fm = FileManager.default
                     try? fm.removeItem(at: partial)
@@ -170,7 +170,7 @@ struct WineGeckoPin {
             }
             log("automatic download not done: \(message)")
         } else {
-            fail("The download failed: \(message)")
+            fail("下载失败：\(message)")
         }
     }
 
@@ -209,14 +209,14 @@ struct WineGeckoSettingsSection: View {
                     Button("Remove Wine Gecko", role: .destructive) { confirmRemove = true }
                 } else {
                     Button { gecko.install() } label: {
-                        Label(gecko.error == nil ? "Download Wine Gecko" : "Try again", systemImage: "arrow.down.circle")
+                        Label(gecko.error == nil ? "下载 Wine Gecko" : "Try again", systemImage: "arrow.down.circle")
                     }
                 }
             }
         } header: {
             Text("Web pages in programs")
         } footer: {
-            Text("Installers and launchers that show web pages use Wine Gecko, the Wine project's open-source HTML engine. Madeira gets it from WineHQ by itself on Wi-Fi, so Wine never stops to download it.")
+            Text("显示网页的安装程序和启动器会用到 Wine Gecko，即 Wine 项目的开源 HTML 引擎。Madeira 会在 Wi-Fi 下自动从 WineHQ 获取它，因此 Wine 不会中途停下来下载。")
         }
         .confirmationDialog("Remove Wine Gecko?", isPresented: $confirmRemove, titleVisibility: .visible) {
             Button("Remove", role: .destructive) { gecko.remove() }

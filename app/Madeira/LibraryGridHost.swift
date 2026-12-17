@@ -187,7 +187,7 @@ final class LibraryGridHostController: UIViewController, UICollectionViewDelegat
     var cardSizeDescription: String {
         let stops = self.stops
         let shown = landedPosition.map { stops[LibraryGridGeometry.stopIndex(position: $0, count: stops.count)] } ?? columns
-        return "\(shown) across"
+        return "每行 \(shown) 个"
     }
 
     /// One level toward more columns (`steps` 1) or bigger cards (-1): stored like a landed pinch, laid out without
@@ -1116,7 +1116,7 @@ final class LibraryGridSizeElement: UIAccessibilityElement {
     weak var host: LibraryGridHostController?
     override init(accessibilityContainer container: Any) {
         super.init(accessibilityContainer: container)
-        accessibilityLabel = "Card size"
+        accessibilityLabel = "卡片大小"
         accessibilityTraits = .adjustable
     }
     override var accessibilityValue: String? { get { host?.cardSizeDescription } set {} }

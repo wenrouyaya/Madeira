@@ -239,10 +239,10 @@ struct DeveloperPortal {
 
         var errorDescription: String? {
             switch self {
-            case .anisette(let why): return "No anisette server gave an answer Madeira can use (\(why)). Try again later."
+            case .anisette(let why): return "没有任何 anisette 服务器给出 Madeira 可用的响应（\(why)）。请稍后再试。"
             case .signInRefused: return SigningRefresh.signInRefusedMessage
-            case .apple(let code, let message): return "Apple did not issue a new profile: \(message) (error \(code))."
-            case .unreachable(let why): return "Madeira couldn't reach Apple (\(why)). Check the internet connection, then try again."
+            case .apple(let code, let message): return "Apple 未签发新的描述文件：\(message)（错误 \(code)）。"
+            case .unreachable(let why): return "Madeira 无法连接到 Apple（\(why)）。请检查网络连接后重试。"
             case .unexpected(let what): return what
             }
         }
@@ -277,7 +277,7 @@ struct DeveloperPortal {
 
     /// Asks an anisette server for the identity's headers: the first that gives them.
     static func open(_ account: SigningAccount, session: URLSession = .shared) async throws -> DeveloperPortal {
-        var failure = Failure.anisette("none was given")
+        var failure = Failure.anisette("未返回任何响应")
         for server in account.anisetteServers {
             do {
                 return try await open(account, through: server, session: session)
@@ -290,7 +290,7 @@ struct DeveloperPortal {
 
     private static func open(_ account: SigningAccount, through server: String, session: URLSession) async throws -> DeveloperPortal {
         guard let url = URL(string: server)?.appendingPathComponent("v3/get_headers") else {
-            throw Failure.anisette("its address is invalid")
+            throw Failure.anisette("其地址无效")
         }
         var request = URLRequest(url: url, timeoutInterval: 20)
         request.httpMethod = "POST"
@@ -355,13 +355,13 @@ struct DeveloperPortal {
                                                          body: PropertyListSerialization.data(fromPropertyList: body, format: .xml, options: 0)))
         guard (200..<300).contains(status),
               let result = (try? PropertyListSerialization.propertyList(from: data, options: [], format: nil)) as? [String: Any] else {
-            throw Failure.unexpected("Apple answered \(action) with HTTP \(status) and nothing Madeira can read.")
+            throw Failure.unexpected("Apple 对 \(action) 返回了 HTTP \(status)，但内容 Madeira 无法读取。")
         }
         let code = (result["resultCode"] as? NSNumber)?.intValue ?? 0
         guard code == 0 else {
             // 1100: "Your session has expired. Please log in."
             if code == 1100 { throw Failure.signInRefused }
-            throw Failure.apple(code: code, message: result["userString"] as? String ?? result["resultString"] as? String ?? "no reason given")
+            throw Failure.apple(code: code, message: result["userString"] as? String ?? result["resultString"] as? String ?? "未说明原因")
         }
         return result
     }
@@ -387,7 +387,7 @@ struct DeveloperPortal {
     func addAppID(name: String, bundleID: String) async throws -> AppID {
         let added = try await send("addAppId", ["identifier": bundleID, "name": Self.plain(name)])
         guard let app = (added["appId"] as? [String: Any]).flatMap(Self.appID) else {
-            throw Failure.unexpected("Apple registered the App ID and did not say which.")
+            throw Failure.unexpected("Apple 已注册 App ID，但没有说明是哪一个。")
         }
         return app
     }
@@ -411,7 +411,7 @@ struct DeveloperPortal {
                                                          body: JSONSerialization.data(withJSONObject: body)))
         guard (200..<300).contains(status) else {
             let errors = ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["errors"] as? [[String: Any]]
-            throw Failure.apple(code: status, message: errors?.first?["detail"] as? String ?? "Increased Memory Limit was not enabled")
+            throw Failure.apple(code: status, message: errors?.first?["detail"] as? String ?? "未能启用「提高内存限制」")
         }
     }
 
@@ -430,7 +430,7 @@ struct DeveloperPortal {
                 group = try await send("addApplicationGroup", ["identifier": identifier, "name": Self.plain(name)])["applicationGroup"] as? [String: Any]
             }
             guard let id = group?["applicationGroup"] as? String else {
-                throw Failure.unexpected("Apple registered the app group and did not say which.")
+                throw Failure.unexpected("Apple 已注册 App Group，但没有说明是哪一个。")
             }
             groups.append(id)
         }
@@ -445,7 +445,7 @@ struct DeveloperPortal {
         let answer = try await send("downloadTeamProvisioningProfile", ["appIdId": app.id])
         guard let data = (answer["provisioningProfile"] as? [String: Any])?["encodedProfile"] as? Data,
               let profile = SigningProfile(mobileprovision: data) else {
-            throw Failure.unexpected("Apple's answer held no provisioning profile.")
+            throw Failure.unexpected("Apple 的回复中没有描述文件。")
         }
         return (data, profile)
     }
@@ -475,12 +475,12 @@ struct DeveloperPortal {
         var missing = installed.entitlements.subtracting(new.profile.entitlements)
         if !Set(installed.groups).isSubset(of: new.profile.groups) { missing.insert(SigningProfile.appGroups) }
         guard missing.isEmpty else {
-            throw Failure.unexpected("Apple's new profile does not grant \(missing.sorted().joined(separator: ", ")), "
-                + "which this copy is signed with. Install Madeira again to renew it.")
+            throw Failure.unexpected("Apple 的新描述文件未授予 \(missing.sorted().joined(separator: ", ")), "
+                + "而此副本签名时用到了这些权限。请重新安装 Madeira 以续期。")
         }
         guard installed.certificates.isEmpty || !Set(installed.certificates).isDisjoint(with: new.profile.certificates) else {
-            throw Failure.unexpected("This copy was signed with a certificate the Apple ID no longer has, "
-                + "so a new profile cannot renew it. Install Madeira again.")
+            throw Failure.unexpected("此副本签名所用的证书已不在该 Apple ID 下，"
+                + "因此无法用新描述文件续期。请重新安装 Madeira。")
         }
         return new
     }
@@ -504,8 +504,8 @@ struct DeveloperPortal {
     /// The device's remote-pairing port through LocalDevVPN, as StikJIT reaches it.
     nonisolated static let devicePort: UInt16 = 49152
 
-    nonisolated static let signInRefusedMessage = "Apple no longer accepts Madeira's sign-in. "
-        + "Sign in with your Apple ID under Settings › Signing, or install Madeira again with SideInstaller."
+    nonisolated static let signInRefusedMessage = "Apple 已不再接受 Madeira 的登录。"
+        + "请在「设置 › 签名」中用你的 Apple ID 登录，或用 SideInstaller 重新安装 Madeira。"
     nonisolated static let unreachableMessage = "Madeira couldn't reach this device. Connect LocalDevVPN, then try again."
 
     private static let renewedUntilKey = "madeiraSigningRenewedUntil"
@@ -574,10 +574,10 @@ struct DeveloperPortal {
     /// "expires tomorrow", after "Madeira" or "Madeira's signing".
     var summary: String {
         switch daysLeft {
-        case nil: return "does not expire soon"
-        case 0: return "expires today"
-        case 1: return "expires tomorrow"
-        case let days?: return "expires in \(days) days"
+        case nil: return "近期不会过期"
+        case 0: return "今天过期"
+        case 1: return "明天过期"
+        case let days?: return "\(days) 天后过期"
         }
     }
 
@@ -645,21 +645,21 @@ struct DeveloperPortal {
         // A profile from another team's Apple ID cannot renew this copy, and asking for
         // one would spend an App ID there.
         if let team = main.teamID, team != account.teamID {
-            return stop("Madeira's sign-in is for another Apple ID than the one this copy was signed with. "
-                + "Forget it under Settings › Signing, then sign in with the Apple ID that installed Madeira.")
+            return stop("Madeira 登录的 Apple ID 与签名此副本的 Apple ID 不同。"
+                + "请在「设置 › 签名」中移除它，然后用安装 Madeira 的那个 Apple ID 登录。")
         }
         // A second connection to the device while the debugger holds one is not worth
         // a game that fails to start.
         if isDebuggerAttached() || JITCoordinator.shared.busy {
-            return stop("JIT is being enabled or is waiting for a game. Refresh before enabling JIT, or after playing.")
+            return stop("JIT 正在启用或正在等待游戏。请在启用 JIT 之前或玩完之后再刷新。")
         }
         guard let pairing = try? JITPairingFileStore.data() else {
-            return stop("Madeira has no pairing file for this device. Set up Built-in StikJIT under JIT setup, then refresh.")
+            return stop("Madeira 没有此设备的配对文件。请先在「JIT 设置」中设置内置 StikJIT，然后刷新。")
         }
         guard LoopbackProbe.vpnInterfaceUp else { return stop(Self.unreachableMessage, unreachable: true) }
 
         deviceUnreachable = false
-        status = .working("Asking Apple for a new profile…")
+        status = .working("正在向 Apple 申请新的描述文件…")
         LogStore.shared.log("[signing] refresh started automatic=\(automatic ? 1 : 0) days-left=\(daysLeft.map(String.init) ?? "unknown")")
         Task {
             do {
@@ -669,7 +669,7 @@ struct DeveloperPortal {
                     renewed.append(try await DeveloperPortal.renewedProfile(for: item.identifier, named: item.name,
                                                                             account: account, covering: item.profile))
                 }
-                status = .working("Installing it on this device…")
+                status = .working("正在安装到此设备…")
                 for new in renewed { try await Self.install(new.data, pairing: pairing) }
                 let until = renewed.map(\.profile.expires).min() ?? main.expires
                 UserDefaults.standard.set(until.timeIntervalSince1970, forKey: Self.renewedUntilKey)
@@ -722,8 +722,8 @@ struct DeveloperPortal {
         var errorDescription: String? {
             switch self {
             case .unreachable: return SigningRefresh.unreachableMessage
-            case .pairing: return "This device no longer accepts Madeira's pairing file. Pair again under JIT setup, then refresh."
-            case .device(let why): return "This device did not take the new profile: \(why)."
+            case .pairing: return "此设备已不再接受 Madeira 的配对文件。请在「JIT 设置」中重新配对，然后刷新。"
+            case .device(let why): return "此设备未接受新的描述文件：\(why)。"
             }
         }
     }
@@ -741,7 +741,7 @@ struct DeveloperPortal {
                                                           20, &message)
                     }
                 }
-                let why = message.map { String(cString: $0) } ?? "no reason given"
+                let why = message.map { String(cString: $0) } ?? "未说明原因"
                 madeira_rppairing_string_free(message)
                 switch code {
                 case 0: continuation.resume()
@@ -763,20 +763,20 @@ struct SigningSettingsSection: View {
     @ObservedObject private var signing = SigningRefresh.shared
 
     private var signIn: String {
-        if signing.signInRefused { return "No longer accepted" }
+        if signing.signInRefused { return "已不再被接受" }
         if let until = signing.account?.tokenExpires {
-            return until > Date() ? "Until \(until.formatted(date: .abbreviated, time: .omitted))" : "Expired"
+            return until > Date() ? "有效期至 \(until.formatted(date: .abbreviated, time: .omitted))" : "已过期"
         }
-        return signing.account?.appleID == nil ? "From SideInstaller" : "Signed in"
+        return signing.account?.appleID == nil ? "来自 SideInstaller" : "Signed in"
     }
 
     private var footer: String {
-        let weekly = "Madeira was signed with a free Apple ID, so it stops opening when this runs out. "
+        let weekly = "Madeira 使用免费 Apple ID 签名，到期后将无法打开。"
         guard let account = signing.account else {
-            return weekly + "Refresh it with the app that installed it before then, or sign in with the Apple ID it was installed with and Madeira renews its own signing when it is open and LocalDevVPN is connected. Installed with SideInstaller, Madeira needs no sign-in."
+            return weekly + "请在此之前用安装它的 App 刷新，或登录安装时使用的 Apple ID，这样 Madeira 在打开且 LocalDevVPN 已连接时会自行续签。通过 SideInstaller 安装的 Madeira 无需登录。"
         }
-        let source = account.appleID == nil ? "the sign-in SideInstaller gave it" : "your Apple ID's sign-in"
-        return weekly + "With \(source) (a token for Apple's developer service, not your password, kept in this device's Keychain), Madeira renews its own signing when it is open and LocalDevVPN is connected. It asks Apple and an anisette server, \(account.anisetteServers.first.flatMap { URL(string: $0)?.host } ?? "the one it was given") first."
+        let source = account.appleID == nil ? "SideInstaller 提供的登录凭证" : "你的 Apple ID 登录凭证"
+        return weekly + "借助\(source)（Apple 开发者服务的令牌，不是你的密码，保存在本设备的钥匙串中），Madeira 会在打开且 LocalDevVPN 已连接时自行续签。它会优先询问 Apple 和 anisette 服务器 \(account.anisetteServers.first.flatMap { URL(string: $0)?.host } ?? "the one it was given")。"
     }
 
     var body: some View {
@@ -790,7 +790,7 @@ struct SigningSettingsSection: View {
                     Button {
                         signing.signingIn = true
                     } label: {
-                        Label(signing.account == nil ? "Sign in with Apple ID…" : "Sign in again…", systemImage: "person.crop.circle")
+                        Label(signing.account == nil ? "使用 Apple ID 登录…" : "重新登录…", systemImage: "person.crop.circle")
                     }
                 }
                 if let appleID = signing.account?.appleID {
@@ -832,16 +832,16 @@ struct SigningRefreshOffer: ViewModifier {
     @ObservedObject private var signing = SigningRefresh.shared
 
     private var title: String {
-        if case .failed = signing.prompt { return "Couldn't Refresh Madeira" }
-        return "Madeira's signing \(signing.summary)"
+        if case .failed = signing.prompt { return "无法刷新 Madeira" }
+        return "Madeira 的签名\(signing.summary)"
     }
 
     private var message: String {
         if case .failed(let why) = signing.prompt { return why }
         if signing.signInRefused { return SigningRefresh.signInRefusedMessage }
         return LoopbackProbe.vpnInterfaceUp
-            ? "Madeira can renew it for another \(SigningProfile.week) days."
-            : "Connect LocalDevVPN and come back: Madeira then renews it for another \(SigningProfile.week) days."
+            ? "Madeira 可以再续期 \(SigningProfile.week) 天。"
+            : "连接 LocalDevVPN 后回到这里，Madeira 就会再续期 \(SigningProfile.week) 天。"
     }
 
     /// What the alert offers besides closing it: a sign-in when Apple turned the last one

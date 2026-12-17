@@ -92,7 +92,7 @@ extension GameRecommendations {
 
     /// The line under Reset to Recommended. `desktop`: the Desktop entry's page.
     static func note(_ rec: GameRecommendation?, desktop: Bool = false) -> String {
-        guard let rec else { return "Madeira has no recommended settings for this game yet; resetting empties this game's config." }
+        guard let rec else { return "Madeira 还没有这款游戏的推荐设置；重置会清空此游戏的配置。" }
         let lines = GameProfile.parse(rec.fileText).count
         if rec.id == standard.id {
             return (desktop ? "Madeira recommends its standard settings for the Desktop: "
@@ -103,16 +103,16 @@ extension GameRecommendations {
         }
         let summary = rec.switchSummary
         let switches = summary.isEmpty ? "" : "; " + summary
-        return "Madeira's recommended settings for \(rec.title): \(lines) config lines\(switches). Resetting replaces this game's config and these switches with them."
+        return "Madeira 为 \(rec.title) 推荐的设置：\(lines) 行配置\(switches)。重置会用它们替换此游戏的配置和这些开关。"
     }
 
     /// The question before a reset.
     static func question(_ rec: GameRecommendation?, desktop: Bool = false) -> String {
-        guard let rec else { return "Madeira has no recommended settings for this game yet. Empty this game's config?" }
+        guard let rec else { return "Madeira 还没有这款游戏的推荐设置。要清空此游戏的配置吗？" }
         if rec.id == standard.id {
             return "Replace \(desktop ? "the Desktop's" : "this game's") config with Madeira's standard settings? Changes you made to it are lost."
         }
-        return "Replace this game's config and switches with Madeira's recommended settings for \(rec.title)? Changes you made to them are lost."
+        return "要用 Madeira 为 \(rec.title) 推荐的设置替换此游戏的配置和开关吗？你做过的更改将会丢失。"
     }
 
     // MARK: -

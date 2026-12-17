@@ -87,8 +87,8 @@ final class MadeiraDockModel: ObservableObject {
     /// without one, then removes any unconsumed sign-in transfer.
     func watchReport() {
         watch?.cancel()
-        let starting = DockInstallers.installsOnly ? "Running this game's one-time installs…"
-                                                   : "Madeira Dock is starting. Valve's client signs in and checks the license."
+        let starting = DockInstallers.installsOnly ? "正在运行此游戏的一次性安装…"
+                                                   : "Madeira Dock 正在启动。Valve 的客户端会登录并检查许可。"
         let plan = DockInstallers.note
         status = plan.map { $0 + "\n" + starting } ?? starting
         if let plan { LogStore.shared.log("[dock-installers] " + plan) }
@@ -108,7 +108,7 @@ final class MadeiraDockModel: ObservableObject {
                         status = failure
                         LogStore.shared.log("[madeira-dock] " + failure, level: .error)
                     } else {
-                        status = "Madeira Dock finished normally."
+                        status = "Madeira Dock 已正常结束。"
                         LogStore.shared.log("[madeira-dock] host finished (result 0)")
                     }
                     break
@@ -116,13 +116,13 @@ final class MadeiraDockModel: ObservableObject {
                 // Steam still counts another session of this account as playing
                 // (launch refusal 35); the host asks again for up to three minutes.
                 if report.fields["launch-session-wait"] != nil, report.fields["launch-client-error"] == "35" {
-                    status = "Steam says this account is still playing in another session. Waiting for Steam to end it (up to 3 minutes)…"
+                    status = "Steam 显示此账号仍在另一个会话中游戏。正在等待 Steam 结束该会话（最多 3 分钟）…"
                 }
                 // The session starts after the JIT pool is set up; count only once it ran.
                 let running = wine_process_is_running() != 0 || wineserver_is_running() != 0
                 if running { started = true; idle = 0 } else { idle += 1 }
                 if !started && idle >= 150 {
-                    status = "The Dock session did not start. See the log."
+                    status = "Dock 会话未能启动。请查看日志。"
                     break
                 }
                 // madeira-bcd: a program an installer started (a launcher, a helper) can keep a
@@ -131,7 +131,7 @@ final class MadeiraDockModel: ObservableObject {
                 if DockInstallers.installsOnly, running, !offered, let finished = DockInstallers.finishedAt,
                    Date().timeIntervalSince(finished) >= 45 {
                     offered = true
-                    let ended = DockInstallers.poll(drive: MadeiraDock.drive) ?? "One-time installs finished."
+                    let ended = DockInstallers.poll(drive: MadeiraDock.drive) ?? "一次性安装已完成。"
                     status = ended + "\n" + DockInstallers.restartWords
                     LogStore.shared.log("[dock-installers] the session still runs 45 s after the installs ended (a program they started); the restart is offered now")
                     LibraryModel.shared.restartNotice = DockInstallers.restartNotice(ended)
@@ -141,12 +141,12 @@ final class MadeiraDockModel: ObservableObject {
                         // madeira-bcd: a session of one-time installs ends after its batch, and the
                         // game starts in the next app run (DockInstallers.installsOnly). The
                         // wineserver has stopped by now, so the registry is on disk.
-                        let ended = DockInstallers.poll(drive: MadeiraDock.drive) ?? "One-time installs ended."
+                        let ended = DockInstallers.poll(drive: MadeiraDock.drive) ?? "一次性安装已结束。"
                         status = ended + "\n" + DockInstallers.restartWords
                         LogStore.shared.log("[dock-installers] the installs-only session ended; the game starts after Madeira is restarted")
                         LibraryModel.shared.restartNotice = DockInstallers.restartNotice(DockInstallers.poll(drive: MadeiraDock.drive))
                     } else {
-                        status = "Madeira Dock stopped before reporting a result. Export the log."
+                        status = "Madeira Dock 在报告结果前就停止了。请导出日志。"
                         LogStore.shared.log("[madeira-dock] session ended without a host result", level: .error)
                     }
                     break
@@ -258,9 +258,9 @@ struct DockInstallRequestRows: View {
         Group {
             if let request = dock.installRequest[appID] {
                 HStack {
-                    Text(request == .record ? "Next start: one-time installs recorded as done."
-                         : request == .resetSignOut ? "Next start: one-time installs and Rockstar sign-in removed, then installed again."
-                         : "Next start: one-time installs removed, then installed again.")
+                    Text(request == .record ? "下次启动：一次性安装将记为已完成。"
+                         : request == .resetSignOut ? "下次启动：先移除一次性安装和 Rockstar 登录，再重新安装。"
+                         : "下次启动：先移除一次性安装，再重新安装。")
                         .font(.caption).foregroundStyle(.secondary)
                     Spacer()
                     Button("Cancel") { dock.setInstallRequest(appID, nil) }.font(.caption)
@@ -270,14 +270,14 @@ struct DockInstallRequestRows: View {
                 Button("Reset one-time installs…", role: .destructive) { confirmReset = true }
             }
         }
-        .confirmationDialog("Record \(name)'s one-time installs as done?", isPresented: $confirmRecord, titleVisibility: .visible) {
+        .confirmationDialog("将「\(name)」的一次性安装记为已完成？", isPresented: $confirmRecord, titleVisibility: .visible) {
             Button("Record as done") { dock.setInstallRequest(appID, .record) }
             Button("Cancel", role: .cancel) { }
         } message: {
             Text("For an installer that finished its work but never closed, so Madeira never saw it end. At the next start the game's own install-script programs are recorded as done, as a finished run would be, and are not run again. Nothing is installed or removed.")
         }
         // madeira-bcd: a reset removes what the installers put in (DockReset.swift), into a backup.
-        .confirmationDialog("Reset \(name)'s one-time installs?", isPresented: $confirmReset, titleVisibility: .visible) {
+        .confirmationDialog("重置「\(name)」的一次性安装？", isPresented: $confirmReset, titleVisibility: .visible) {
             Button("Reset at next start", role: .destructive) { dock.setInstallRequest(appID, .reset) }
             Button("Reset and sign out of Rockstar", role: .destructive) { dock.setInstallRequest(appID, .resetSignOut) }
             Button("Cancel", role: .cancel) { }

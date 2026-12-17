@@ -328,7 +328,7 @@ struct GOGInstalledGame: Codable, Sendable {
 
     private func enqueue(_ id: String, kind: Download.Kind) {
         guard Self.enabled else { return }
-        guard signedIn else { error = "Sign in to GOG to download games."; return }
+        guard signedIn else { error = "登录 GOG 后才能下载游戏。"; return }
         if active?.id == id || queue.contains(id) { return }
         if inSession { resumeAfterSession.insert(id); downloads[id] = Download(kind: kind, state: .paused); return }
         var item = downloads[id] ?? Download(kind: kind, state: .queued)
@@ -408,18 +408,18 @@ struct GOGInstalledGame: Codable, Sendable {
                 downloads[id]?.progress.step = text
                 GOGLog.event("[gog-download] prepare id=\(id) step=\"\(text)\"")
             }
-            step("Finding the newest build")
+            step("正在查找最新版本")
             let build = try await api.latestBuild(id)
-            step("Getting the build's details")
+            step("正在获取该版本的详细信息")
             let manifest = try GOGBuildManifest.parse(try GOGCodec.json(try await api.buildManifest(build), what: "build"))
-            step("Checking which DLC you own")
+            step("正在检查你拥有哪些 DLC")
             let ownedIDs = try await api.ownedIDs()
             let (depots, language) = manifest.selected(ownedDLC: ownedIDs.subtracting([manifest.baseProductID]))
             guard !depots.isEmpty else { throw GOGAPIError.noWindowsBuild }
             var files: [GOGFile] = []
             for (index, depot) in depots.enumerated() {
                 try Task.checkCancellation()
-                step("Getting the file list (\(index + 1) of \(depots.count))")
+                step("正在获取文件列表（\(index + 1) / \(depots.count)）")
                 let data = try await api.depotManifest(depot.manifest)
                 files += try await Task.detached(priority: .userInitiated) { try GOGDepot.files(data, product: depot.productID) }.value
             }
@@ -486,18 +486,18 @@ struct GOGInstalledGame: Codable, Sendable {
                                          step: (String) -> Void) async throws -> GOGSetup.Plan {
         guard !manifest.dependencies.isEmpty else { return GOGSetup.Plan() }
         do {
-            step("Checking the game's redistributables")
+            step("正在检查游戏所需的运行库")
             let repository = try await api.dependencyRepository()
             var plan = GOGSetup.plan(manifest.dependencies, repository: repository, hasMsiexec: DockInstallers.bundleHasMsiexec)
             var files: [GOGFile] = []
             for (index, dependency) in plan.download.enumerated() {
                 try Task.checkCancellation()
-                step("Getting redistributable \(index + 1) of \(plan.download.count)")
+                step("正在获取运行库 \(index + 1) / \(plan.download.count)")
                 let data = try await api.dependencyDepot(dependency.manifest)
                 files += try await Task.detached(priority: .userInitiated) { try GOGDepot.files(data, product: "redist") }.value
             }
             if !files.isEmpty {
-                step("Downloading redistributables")
+                step("正在下载运行库")
                 let api = self.api
                 let links = GOGLinks { _ in try await api.dependencyLinks() }
                 let result = try await downloader.install(
@@ -518,8 +518,8 @@ struct GOGInstalledGame: Codable, Sendable {
             if case let .chunk(why)? = error as? GOGDownloadError { reason = "chunk \(why)" }
             GOGLog.event("[gog-setup] redistributables not downloaded id=\(id) reason=\(reason)")
             var plan = GOGSetup.Plan()
-            plan.notes = [GOGSetupNote(id: "", name: "Redistributables",
-                                       note: "Could not be downloaded this time. Repair installed files tries again.")]
+            plan.notes = [GOGSetupNote(id: "", name: "运行库",
+                                       note: "这次没能下载。「修复已安装的文件」会再试一次。")]
             return plan
         }
     }

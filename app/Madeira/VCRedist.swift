@@ -141,11 +141,11 @@ enum VCRedistInstaller {
 
     /// Checks one DLL from the installer against its name and architecture.
     static func check(_ data: Data, name: String, package: VCRedistPin.Package) throws {
-        guard let facts = peFacts(data) else { throw VCRedistError.message("\(name) in the installer is not a Windows DLL.") }
+        guard let facts = peFacts(data) else { throw VCRedistError.message("安装程序中的 \(name) 不是 Windows DLL。") }
         let machine: UInt16 = package.arch == "x86" ? 0x14c : 0x8664
-        guard facts.machine == machine else { throw VCRedistError.message("\(name) in the installer is for another architecture.") }
-        guard facts.signed else { throw VCRedistError.message("\(name) in the installer carries no signature.") }
-        guard atLeastPinned(facts.version) else { throw VCRedistError.message("\(name) in the installer is version \(facts.version), older than the pinned \(VCRedistPin.version).") }
+        guard facts.machine == machine else { throw VCRedistError.message("安装程序中的 \(name) 适用于其他架构。") }
+        guard facts.signed else { throw VCRedistError.message("安装程序中的 \(name) 没有签名。") }
+        guard atLeastPinned(facts.version) else { throw VCRedistError.message("安装程序中的 \(name) 版本为 \(facts.version)，低于锁定的 \(VCRedistPin.version)。") }
     }
 
     /// The installer's DLLs for one architecture: every cabinet in the file is opened, every
@@ -154,7 +154,7 @@ enum VCRedistInstaller {
     static func extract(installer: URL, package: VCRedistPin.Package, progress: (Double) -> Void = { _ in }) throws -> [String: Data] {
         let exe = try Data(contentsOf: installer, options: .alwaysMapped)
         guard exe.count > 0x40, exe[exe.startIndex] == 0x4D, exe[exe.startIndex + 1] == 0x5A else {
-            throw VCRedistError.message("\(package.fileName) is not a Windows program.")
+            throw VCRedistError.message("\(package.fileName) 不是 Windows 程序。")
         }
         var found: [String: Data] = [:]
         let wanted = Set(VCRedistPin.expectedNames(package.arch))
@@ -178,7 +178,7 @@ enum VCRedistInstaller {
                     var payload = Data(count: size)
                     let rc = payload.withUnsafeMutableBytes { madeira_cab_extract(outer, index, $0.baseAddress, $0.count) }
                     guard rc == Int32(MADEIRA_CAB_OK) else {
-                        throw VCRedistError.message("\(package.fileName) is damaged (\(String(cString: madeira_cab_strerror(rc)))).")
+                        throw VCRedistError.message("\(package.fileName) 已损坏（\(String(cString: madeira_cab_strerror(rc)))）。")
                     }
                     guard payload.starts(with: marker) else { continue }
                     try payload.withUnsafeBytes { (inner: UnsafeRawBufferPointer) in
@@ -189,11 +189,11 @@ enum VCRedistInstaller {
                             guard let stored = madeira_cab_file_name(cab, entry),
                                   let name = dllName(entry: String(cString: stored), package: package), found[name] == nil else { continue }
                             let bytes = Int(madeira_cab_file_size(cab, entry))
-                            guard bytes > 0, bytes <= 64 << 20 else { throw VCRedistError.message("\(name) in the installer has an impossible size.") }
+                            guard bytes > 0, bytes <= 64 << 20 else { throw VCRedistError.message("安装程序中的 \(name) 大小异常。") }
                             var dll = Data(count: bytes)
                             let rc = dll.withUnsafeMutableBytes { madeira_cab_extract(cab, entry, $0.baseAddress, $0.count) }
                             guard rc == Int32(MADEIRA_CAB_OK) else {
-                                throw VCRedistError.message("\(name) could not be unpacked (\(String(cString: madeira_cab_strerror(rc)))).")
+                                throw VCRedistError.message("无法解压 \(name)（\(String(cString: madeira_cab_strerror(rc)))）。")
                             }
                             try check(dll, name: name, package: package)
                             found[name] = dll
@@ -206,7 +206,7 @@ enum VCRedistInstaller {
         }
         let missing = wanted.subtracting(found.keys).sorted()
         guard missing.isEmpty else {
-            throw VCRedistError.message("\(package.fileName) did not hold \(missing.joined(separator: ", ")). Microsoft may have changed the installer; this build pins \(VCRedistPin.version).")
+            throw VCRedistError.message("\(package.fileName) 中缺少 \(missing.joined(separator: ", "）。Microsoft 可能更改了安装程序；此版本锁定的是 \(VCRedistPin.version)。")
         }
         return found
     }
@@ -285,15 +285,15 @@ enum VCRedistInstaller {
     var complete: Bool { Self.packages.allSatisfy { installed[$0.arch].map { VCRedistInstaller.atLeastPinned($0) } ?? false } }
     var status: String {
         switch phase {
-        case .downloading(let f): return "Downloading… \(Int((f * 100).rounded()))%"
-        case .installing(let f): return "Unpacking and checking… \(Int((f * 100).rounded()))%"
+        case .downloading(let f): return "正在下载… \(Int((f * 100).rounded()))%"
+        case .installing(let f): return "正在解压并校验… \(Int((f * 100).rounded()))%"
         case .idle:
             if complete {
                 let versions = Set(installed.values)
                 return "Installed" + (versions.count == 1 ? " (\(versions.first!))" : "")
             }
             if installed.isEmpty { return "Not installed" }
-            return "Installed for " + installed.keys.sorted().joined(separator: ", ") + " only"
+            return "仅为 " + installed.keys.sorted().joined(separator: ", ") + " 安装"
         }
     }
 
@@ -314,7 +314,7 @@ enum VCRedistInstaller {
     func install() {
         guard !busy else { return }
         guard wine_process_is_running() == 0, wineserver_is_running() == 0, LibraryModel.shared.current == nil else {
-            error = "A session is running. Try again when it has ended."; return
+            error = "有会话正在运行，请在会话结束后重试。"; return
         }
         error = nil
         phase = .downloading(0)
@@ -352,7 +352,7 @@ enum VCRedistInstaller {
                     self.phase = .idle
                     self.log("installed: \(self.installed.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: " ")); the next session links them")
                 } else {
-                    self.fail("The DLLs were placed, but reading them back failed. Export the log.")
+                    self.fail("DLL 已放置，但回读校验失败。请导出日志。")
                 }
             } catch {
                 self.fail(error.localizedDescription)
@@ -372,13 +372,13 @@ enum VCRedistInstaller {
             let task = URLSession.shared.downloadTask(with: package.url) { temp, response, failure in
                 if let failure { continuation.resume(throwing: failure); return }
                 guard let temp, let http = response as? HTTPURLResponse else {
-                    continuation.resume(throwing: VCRedistError.message("No response from Microsoft's download server.")); return
+                    continuation.resume(throwing: VCRedistError.message("Microsoft 下载服务器没有响应。")); return
                 }
                 guard http.statusCode == 200 else {
-                    continuation.resume(throwing: VCRedistError.message("Microsoft's download server answered \(http.statusCode) for \(package.fileName).")); return
+                    continuation.resume(throwing: VCRedistError.message("Microsoft 下载服务器对 \(package.fileName) 返回了 \(http.statusCode)。")); return
                 }
                 guard response?.url?.host == VCRedistPin.host, response?.url?.scheme == "https" else {
-                    continuation.resume(throwing: VCRedistError.message("\(package.fileName) was served from an unexpected address.")); return
+                    continuation.resume(throwing: VCRedistError.message("\(package.fileName) 来自意外的地址。")); return
                 }
                 // The temporary file is removed when this closure returns: keep it.
                 try? FileManager.default.removeItem(at: kept)
@@ -395,11 +395,11 @@ enum VCRedistInstaller {
         let attrs = try FileManager.default.attributesOfItem(atPath: temp.path)
         guard (attrs[.size] as? Int64) == package.bytes else {
             try? FileManager.default.removeItem(at: temp)
-            throw VCRedistError.message("\(package.fileName) has an unexpected size (\(attrs[.size] ?? 0) bytes). Microsoft may have published a new version; this build pins \(VCRedistPin.version).")
+            throw VCRedistError.message("\(package.fileName) 的大小异常（\(attrs[.size] ?? 0) 字节）。Microsoft 可能发布了新版本；此版本锁定的是 \(VCRedistPin.version)。")
         }
         guard try WineMonoInstaller.sha256(of: temp) == package.sha256 else {
             try? FileManager.default.removeItem(at: temp)
-            throw VCRedistError.message("\(package.fileName) does not match its pinned SHA-256. Nothing was installed.")
+            throw VCRedistError.message("\(package.fileName) 与锁定的 SHA-256 不匹配，未安装任何内容。")
         }
         log("\(package.fileName): \(package.bytes) bytes, SHA-256 verified")
         return temp
@@ -437,22 +437,22 @@ struct VCRedistSettingsSection: View {
             }
             if !redist.busy {
                 Button { redist.install() } label: {
-                    Label(redist.complete ? "Install again" : (redist.error == nil ? "Download and install" : "Try again"),
+                    Label(redist.complete ? "重新安装" : (redist.error == nil ? "下载并安装" : "Try again"),
                           systemImage: "arrow.down.circle")
                 }
                 if !redist.installed.isEmpty {
-                    Button("Remove the runtime", role: .destructive) { confirmRemove = true }
+                    Button("移除运行库", role: .destructive) { confirmRemove = true }
                 }
             }
         } header: {
-            Text("Visual C++ runtimes")
+            Text("Visual C++ 运行库")
         } footer: {
-            Text("Many Windows games need Microsoft's Visual C++ 2015-2022 runtime. Madeira downloads Microsoft's installers (about \(VCRedistPin.totalMegabytes) MB, version \(VCRedistPin.version)) and takes the runtime DLLs out of them on this device, as Microsoft shipped them, for 64-bit and 32-bit games. No Windows session runs and nothing restarts: the next game start uses them. Microsoft's licence terms for the redistributable apply to the files.")
+            Text("许多 Windows 游戏需要 Microsoft Visual C++ 2015-2022 运行库。Madeira 会下载 Microsoft 的安装程序（约 \(VCRedistPin.totalMegabytes) MB，版本 \(VCRedistPin.version)），并在本设备上从中提取原版运行库 DLL，供 64 位和 32 位游戏使用。不会运行 Windows 会话，也不需要重启：下次启动游戏时即可生效。这些文件适用 Microsoft 可再发行组件的许可条款。")
         }
-        .confirmationDialog("Remove the Visual C++ runtime?", isPresented: $confirmRemove, titleVisibility: .visible) {
+        .confirmationDialog("要移除 Visual C++ 运行库吗？", isPresented: $confirmRemove, titleVisibility: .visible) {
             Button("Remove", role: .destructive) { redist.remove() }
         } message: {
-            Text("Games go back to Wine's own C++ runtime (and the copy bundled with this build, if any) at their next start.")
+            Text("游戏下次启动时会改用 Wine 自带的 C++ 运行库（以及此版本附带的副本，如有）。")
         }
         .onAppear { redist.refresh() }
     }

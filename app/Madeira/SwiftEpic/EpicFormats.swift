@@ -25,14 +25,14 @@ enum EpicFormatError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .truncated: return "Epic sent incomplete data."
-        case .badMagic(let what): return "Epic sent data that is not a \(what)."
-        case .checksum(let what): return "A downloaded \(what) failed its checksum."
-        case .decompress(let what): return "A downloaded \(what) could not be decompressed."
-        case .missingKey: return "Epic did not send the key for this encrypted game."
-        case .decrypt(let what): return "A downloaded \(what) could not be decrypted."
-        case .unsupported(let what): return "This game uses a format Madeira cannot read yet (\(what))."
-        case .unsafePath: return "This game's file list names a path outside its install folder."
+        case .truncated: return "Epic 发送的数据不完整。"
+        case .badMagic(let what): return "Epic 发送的数据不是有效的 \(what)。"
+        case .checksum(let what): return "下载的 \(what) 校验失败。"
+        case .decompress(let what): return "下载的 \(what) 无法解压。"
+        case .missingKey: return "Epic 没有发送此加密游戏的密钥。"
+        case .decrypt(let what): return "下载的 \(what) 无法解密。"
+        case .unsupported(let what): return "此游戏使用了 Madeira 暂不支持的格式（\(what)）。"
+        case .unsafePath: return "此游戏的文件列表中有路径位于安装文件夹之外。"
         }
     }
 }

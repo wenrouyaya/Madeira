@@ -289,12 +289,12 @@ final class SteamWorkshopModel: ObservableObject {
         guard let url = URL(string: text), url.scheme == "https", let host = url.host?.lowercased(),
               host.hasSuffix(".steamusercontent.com") || host.hasSuffix(".steamstatic.com") || host.hasSuffix(".steampowered.com")
                 || host.hasSuffix(".akamaihd.net") else {
-            throw SteamError.chunkDownloadFailed("Steam gave no usable download address for this item.")
+            throw SteamError.chunkDownloadFailed("Steam 没有为此条目提供可用的下载地址。")
         }
         let (temporary, response) = try await URLSession.shared.download(from: url)
         defer { try? FileManager.default.removeItem(at: temporary) }
         guard let status = (response as? HTTPURLResponse)?.statusCode, (200...299).contains(status) else {
-            throw SteamError.chunkDownloadFailed("Steam returned HTTP \((response as? HTTPURLResponse)?.statusCode ?? 0) for this item.")
+            throw SteamError.chunkDownloadFailed("Steam 对此条目返回了 HTTP \((response as? HTTPURLResponse)?.statusCode ?? 0)。")
         }
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let target = folder.appendingPathComponent(SteamWorkshopRecord.legacyFileName(item))
@@ -310,12 +310,12 @@ final class SteamWorkshopModel: ObservableObject {
         let eresult: Int32
         var errorDescription: String? {
             switch eresult {
-            case 2: return "Steam could not do this right now (generic failure). Try again later."
-            case 9: return "Steam does not know this item. It may have been removed."
-            case 15: return "Steam refused: this item is not available to this account."
-            case 25: return "Steam's subscription limit was reached."
-            case 84: return "Steam is limiting requests. Wait a minute and try again."
-            default: return "Steam refused the request (error \(eresult))."
+            case 2: return "Steam 暂时无法完成此操作（一般性错误）。请稍后再试。"
+            case 9: return "Steam 找不到此条目，它可能已被移除。"
+            case 15: return "Steam 拒绝：此账户无法使用该条目。"
+            case 25: return "已达到 Steam 的订阅上限。"
+            case 84: return "Steam 正在限制请求频率。请稍等一分钟再试。"
+            default: return "Steam 拒绝了请求（错误 \(eresult)）。"
             }
         }
     }
@@ -371,7 +371,7 @@ struct SteamWorkshopItemRow: View {
         case .active(let progress):
             VStack(alignment: .leading, spacing: 2) {
                 ProgressView(value: progress.fraction)
-                Text(progress.totalBytes > 0 ? "\(Int(progress.fraction * 100))% of \(workshopBytes(progress.totalBytes))" : "Preparing…")
+                Text(progress.totalBytes > 0 ? "\(Int(progress.fraction * 100))%，共 \(workshopBytes(progress.totalBytes))" : "Preparing…")
                     .font(.caption).foregroundStyle(.secondary).monospacedDigit()
             }
         case .failed(let message):
@@ -382,17 +382,17 @@ struct SteamWorkshopItemRow: View {
     }
 
     private var caption: String {
-        if item.isCollection { return "Collection: subscribe to its items on Steam" }
-        if item.banned { return "Removed by Steam" }
-        if item.result != 1 && item.result != 0 { return "Not available on Steam" }
-        if !item.isContent { return "Not game content" }
+        if item.isCollection { return "合集：请在 Steam 上订阅其中的条目" }
+        if item.banned { return "已被 Steam 移除" }
+        if item.result != 1 && item.result != 0 { return "在 Steam 上不可用" }
+        if !item.isContent { return "非游戏内容" }
         let record = model.record(appID)
         if model.isOnDisk(item, appID: appID) {
             let size = record.entries[item.id]?.size ?? 0
-            let installed = size > 0 ? "Installed · \(workshopBytes(size))" : "Installed"
-            return record.needsUpdate(item) ? installed + " · Update available" : installed
+            let installed = size > 0 ? "已安装 · \(workshopBytes(size))" : "Installed"
+            return record.needsUpdate(item) ? installed + " · 有可用更新" : installed
         }
-        return item.fileSize > 0 ? "Not downloaded · \(workshopBytes(item.fileSize))" : "Not downloaded"
+        return item.fileSize > 0 ? "未下载 · \(workshopBytes(item.fileSize))" : "未下载"
     }
 
     private var captionIsWarning: Bool {
@@ -414,7 +414,7 @@ struct SteamWorkshopSections: View {
         let pending = model.pending(appID)
         Section {
             if !installed {
-                Text("Install \(title) to download its Workshop items.").foregroundStyle(.secondary)
+                Text("安装 \(title) 后才能下载其创意工坊条目。").foregroundStyle(.secondary)
             } else if !steam.signedIn {
                 Text("Sign in to Steam (Settings › Steam) to see your Workshop items.").foregroundStyle(.secondary)
             } else if !steam.workshopReady {
@@ -430,7 +430,7 @@ struct SteamWorkshopSections: View {
                 Button {
                     model.downloadAll(appID)
                 } label: {
-                    Label(pending.count == 1 ? "Download 1 item" : "Download \(pending.count) items", systemImage: "arrow.down.circle")
+                    Label(pending.count == 1 ? "下载 1 个条目" : "下载 \(pending.count) 个条目", systemImage: "arrow.down.circle")
                 }.disabled(!steam.workshopReady)
             }
             if let url = URL(string: "https://steamcommunity.com/app/\(appID)/workshop/") {
@@ -455,7 +455,7 @@ struct SteamWorkshopSections: View {
                 }
             }
         } header: {
-            Text(subscribed.map { "Subscribed (\($0.count))" } ?? "Subscribed")
+            Text(subscribed.map { "已订阅（\($0.count)）" } ?? "Subscribed")
         }
         if let others = model.unsubscribedInstalled[appID], !others.isEmpty {
             Section {
@@ -484,7 +484,7 @@ struct SteamWorkshopSections: View {
             }
             .swipeActions(edge: .leading) {
                 if job == nil, item.downloadable, !onDisk || model.record(appID).needsUpdate(item) {
-                    Button(onDisk ? "Update" : "Download") { model.download(item, appID: appID) }.tint(.accentColor)
+                    Button(onDisk ? "更新" : "Download") { model.download(item, appID: appID) }.tint(.accentColor)
                 }
             }
     }
@@ -495,7 +495,7 @@ struct SteamWorkshopSections: View {
                 Button { model.download(item, appID: appID) } label: { Label("Download", systemImage: "arrow.down.circle") }
             } else {
                 Button { model.download(item, appID: appID) } label: {
-                    Label(model.record(appID).needsUpdate(item) ? "Update" : "Download again", systemImage: "arrow.triangle.2.circlepath")
+                    Label(model.record(appID).needsUpdate(item) ? "更新" : "重新下载", systemImage: "arrow.triangle.2.circlepath")
                 }
             }
         }
@@ -564,14 +564,14 @@ struct SteamWorkshopBrowseView: View {
                 } else if items.count < total, failure == nil {
                     Button("Load more") { Task { await load(reset: false) } }
                 } else if items.isEmpty, failure == nil, page > 0 {
-                    Text(order == .search ? "Nothing found." : "This game's Workshop has no items to show.").foregroundStyle(.secondary)
+                    Text(order == .search ? "没有找到结果。" : "此游戏的创意工坊没有可显示的条目。").foregroundStyle(.secondary)
                 }
             } footer: {
-                if total > 0 { Text("\(items.count) of \(total)") }
+                if total > 0 { Text("\(items.count)/\(total)") }
             }
         }
-        .navigationTitle("\(title) Workshop").navigationBarTitleDisplayMode(.inline)
-        .searchable(text: $search, prompt: "Search the Workshop")
+        .navigationTitle("\(title) 创意工坊").navigationBarTitleDisplayMode(.inline)
+        .searchable(text: $search, prompt: "搜索创意工坊")
         .onSubmit(of: .search) {
             // A new order loads through .task(id:); a new search in Search loads here.
             if order == .search { Task { await load(reset: true) } } else { order = .search }
@@ -629,7 +629,7 @@ struct SteamWorkshopHub: View {
         NavigationStack {
             List {
                 if !steam.workshopReady {
-                    Text(steam.signedIn ? "Not available while a game runs." : "Sign in to Steam (Settings › Steam) to use the Workshop.")
+                    Text(steam.signedIn ? "游戏运行时不可用。" : "登录 Steam（设置 › Steam）后才能使用创意工坊。")
                         .foregroundStyle(.secondary)
                 }
                 if installed.isEmpty {
@@ -669,10 +669,10 @@ struct SteamWorkshopHub: View {
                     .clipShape(RoundedRectangle(cornerRadius: 6)).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(game.name)
-                    Text(count == 0 ? "No items installed" : count == 1 ? "1 item installed" : "\(count) items installed")
+                    Text(count == 0 ? "未安装任何条目" : count == 1 ? "已安装 1 个条目" : "已安装 \(count) 个条目")
                         .font(.caption).foregroundStyle(.secondary)
                     if pending > 0 {
-                        Text(pending == 1 ? "1 item to download" : "\(pending) items to download")
+                        Text(pending == 1 ? "1 个条目待下载" : "\(pending) 个条目待下载")
                             .font(.caption).foregroundStyle(.orange)
                     }
                 }

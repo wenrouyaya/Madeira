@@ -169,18 +169,18 @@ enum MadeiraDock {
 
     /// Everything a launch needs, checked before any sign-in is handed over.
     static func validate(_ game: DockGame, drive: URL, bundled: Bool = MadeiraDock.bundled) throws {
-        guard bundled else { throw DockError.message("Madeira Dock is not built into this app. Run build/madeira-dock/build.sh.") }
+        guard bundled else { throw DockError.message("此 App 未内置 Madeira Dock。请运行 build/madeira-dock/build.sh。") }
         guard validAppID(game.id), validFolderName(game.installDir) else {
-            throw DockError.message("This game's Steam install record is invalid.")
+            throw DockError.message("此游戏的 Steam 安装记录无效。")
         }
         guard FileManager.default.fileExists(atPath: drive.appendingPathComponent(SteamRuntimeFiles.relativeRoot + "/steamclient64.dll").path) else {
-            throw DockError.message("Steam's client files are missing. Download Valve's client components first.")
+            throw DockError.message("缺少 Steam 客户端文件。请先下载 Valve 的客户端组件。")
         }
         var isFolder: ObjCBool = false
         guard game.installed,
               FileManager.default.fileExists(atPath: drive.appendingPathComponent(game.library + "/common/" + game.installDir).path, isDirectory: &isFolder),
               isFolder.boolValue else {
-            throw DockError.message("Steam does not list this game as fully installed.")
+            throw DockError.message("Steam 未将此游戏列为已完整安装。")
         }
     }
 
@@ -195,7 +195,7 @@ enum MadeiraDock {
               secret.allSatisfy({ (65...90).contains($0) || (97...122).contains($0) || (48...57).contains($0) || [45, 46, 95].contains($0) }),
               steamID >> 56 == 1, (steamID >> 52) & 15 == 1, (steamID >> 32) & 0xfffff == 1,
               steamID & 0xffffffff != 0, validAppID(appID) else {
-            throw DockError.message("Your Steam sign-in cannot be handed to Dock. Sign in to Steam again in Madeira.")
+            throw DockError.message("无法将你的 Steam 登录交给 Dock。请在 Madeira 中重新登录 Steam。")
         }
         var data = Data("MDOCK001".utf8)
         func append(_ value: UInt64, bytes: Int) {
@@ -210,15 +210,15 @@ enum MadeiraDock {
     /// The JWT subject selects the account; it is deliberately not treated as
     /// authenticated identity. Only Valve accepting the token can establish it.
     static func subject(_ token: String) throws -> UInt64 {
-        guard token.utf8.count <= 8192 else { throw DockError.message("Steam sign-in is too large.") }
+        guard token.utf8.count <= 8192 else { throw DockError.message("Steam 登录数据过大。") }
         let parts = token.split(separator: ".", omittingEmptySubsequences: false)
-        guard parts.count == 3 else { throw DockError.message("Steam sign-in needs renewal.") }
+        guard parts.count == 3 else { throw DockError.message("Steam 登录需要更新。") }
         var encoded = String(parts[1]).replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
         encoded += String(repeating: "=", count: (4 - encoded.count % 4) % 4)
         guard let data = Data(base64Encoded: encoded),
               let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
               let text = json["sub"] as? String, let id = UInt64(text) else {
-            throw DockError.message("Steam sign-in needs renewal.")
+            throw DockError.message("Steam 登录需要更新。")
         }
         return id
     }
@@ -240,84 +240,84 @@ enum MadeiraDock {
             guard let result, result != 0 else { return nil }
             if result == 30 {
                 if fields["session-unsupported-client"] == "1" || fields["session-user-method-mismatch"] != nil {
-                    return "Madeira Dock does not support this Steam client build. Dock only drives client builds it has verified; the log has the client fingerprint and the failed check."
+                    return "Madeira Dock 不支持此 Steam 客户端版本。Dock 只驱动经过验证的客户端版本；日志中有客户端指纹和未通过的检查项。"
                 }
-                return "Madeira Dock could not initialize the Steam session (code 30). Export the log to identify the failed check."
+                return "Madeira Dock 无法初始化 Steam 会话（代码 30）。请导出日志以确定未通过的检查项。"
             }
             // The host waits 90 s after sign-in for Valve's client to count the game
             // among the account's subscriptions (madeira-dock src/session.c).
             if result == 34 {
                 return fields["session-authenticated-online"] == "1"
-                    ? "Steam signed in but did not confirm this game's license in time. Export the log before trying again."
-                    : "Steam did not finish signing in. Check the connection and try again."
+                    ? "Steam 已登录，但未能及时确认此游戏的许可。重试前请先导出日志。"
+                    : "Steam 未完成登录。请检查网络连接后重试。"
             }
             if result == 54, fields["launch-user-arguments-invalid"] != nil {
-                return "The game's launch arguments are invalid or too long. Edit them in Game details and try again."
+                return "此游戏的启动参数无效或过长。请在游戏详情中修改后重试。"
             }
-            if result == 35 { return "Steam did not confirm a license for this game on the signed-in account." }
+            if result == 35 { return "Steam 未确认当前登录账号拥有此游戏的许可。" }
             // Offline start (madeira-dock docs/OFFLINE.md): Valve's client decides.
             if result == 50 {
                 return fields["session-offline-abi"] == "0"
-                    ? "There is no connection, and this Steam client build cannot be started offline by Madeira Dock. Connect to the internet and try again."
-                    : "There is no connection, and Steam has nothing saved to sign this account in offline. Start a game once while online; Steam then allows offline starts until its offline sign-in expires."
+                    ? "当前没有网络连接，且 Madeira Dock 无法离线启动此 Steam 客户端版本。请连接网络后重试。"
+                    : "当前没有网络连接，且 Steam 没有保存可让此账号离线登录的信息。请先联网启动一次游戏；之后在离线登录过期前，Steam 都允许离线启动。"
             }
-            if result == 51 { return "There is no connection, and Steam refused to sign in offline. Connect to the internet and start the game once. Export the log if it happens again." }
-            if result == 52 { return "Steam signed in offline, but what it has saved does not list this game. Start this game once while online, then it can be played offline." }
+            if result == 51 { return "当前没有网络连接，且 Steam 拒绝离线登录。请连接网络并启动一次游戏。如果再次出现，请导出日志。" }
+            if result == 52 { return "Steam 已离线登录，但已保存的信息中没有此游戏。请先联网启动一次此游戏，之后即可离线游玩。" }
             if result == 37 {
                 if fields["session-native-handoff-app-mismatch"] == "1" {
-                    return "Madeira Dock received a sign-in transfer for a different launch. Close the session and try again."
+                    return "Madeira Dock 收到的登录转交属于另一次启动。请关闭会话后重试。"
                 }
-                return "Madeira Dock could not read the one-use Steam sign-in transfer. Steam has not checked the login yet. Export the log before trying again."
+                return "Madeira Dock 无法读取一次性的 Steam 登录转交。Steam 尚未验证登录。重试前请先导出日志。"
             }
             // Valve's client could not prepare the game's per-user executable.
             if result == 49 {
                 switch fields["ceg-result"].flatMap(Int.init) {
-                case -1: return "Steam took too long to prepare this game's executable. Check the connection and try again."
-                case 0: return "Steam did not start preparing this game's executable. Verify the game's files with Steam, then try again."
-                case 10: return "Steam is busy with this game (updating or running). Try again in a moment."
-                case -4: return "Steam's Windows service manager could not be started, so Steam could not prepare this game's executable."
-                case -5: return "Steam's Windows service is not installed in Madeira's Windows setup, so Steam could not prepare this game's executable."
-                default: return "Steam could not prepare this game's executable for your account (code \(fields["ceg-result"] ?? "?"))."
+                case -1: return "Steam 准备此游戏的可执行文件耗时过长。请检查网络连接后重试。"
+                case 0: return "Steam 没有开始准备此游戏的可执行文件。请用 Steam 验证游戏文件后重试。"
+                case 10: return "Steam 正忙于处理此游戏（更新中或运行中）。请稍后再试。"
+                case -4: return "无法启动 Steam 的 Windows 服务管理器，因此 Steam 无法准备此游戏的可执行文件。"
+                case -5: return "Madeira 的 Windows 环境中未安装 Steam 的 Windows 服务，因此 Steam 无法准备此游戏的可执行文件。"
+                default: return "Steam 无法为你的账号准备此游戏的可执行文件 (代码 \(fields["ceg-result"] ?? "?"))."
                 }
             }
             if result == 45 || result == 48, fields["launch-option-missing"] != nil || fields["launch-option-invalid"] != nil {
-                return "Steam rejected this game's launch option. Refresh the Steam library and try again."
+                return "Steam 拒绝了此游戏的启动选项。请刷新 Steam 游戏库后重试。"
             }
             if result == 45 || result == 48, let error = fields["launch-client-error"].flatMap(Int.init),
                (22...23).contains(error), fields["launch-config-wait"] != nil {
-                return "Steam did not finish loading this game's configuration after signing in. Wait a minute and start the game again."
+                return "Steam 登录后未完成载入此游戏的配置。请等一分钟后再启动游戏。"
             }
             // The host asked again for up to three minutes while Steam still counted
             // another session of this account as playing (refusal 35); it still did.
             if result == 45 || result == 48, fields["launch-client-error"] == "35", fields["launch-session-wait"] != nil {
-                return "Steam still says this account is playing in another session. Close the game on your other device (or wait a few minutes after a closed session) and start it again."
+                return "Steam 仍显示此账号正在另一个会话中游戏。请在你的其他设备上关闭游戏（或在会话关闭后等待几分钟），然后再次启动。"
             }
             if result == 45 || result == 48, let error = fields["launch-client-error"].flatMap(Int.init),
                let reason = Self.launchRefusal(error, waited: result == 48) {
                 return reason
             }
-            return "Madeira Dock could not complete the Steam launch (code \(result)). Export the log before trying again."
+            return "Madeira Dock 无法完成 Steam 启动（代码 \(result)）。重试前请先导出日志。"
         }
 
         /// Valve's own launch refusal (EAppUpdateError) in words. Numbers only
         /// come from the host report; nothing here changes what Steam decided.
         static func launchRefusal(_ error: Int, waited: Bool) -> String? {
             switch error {
-            case 5: return "Steam did not confirm a license for this game on the signed-in account."
-            case 6, 21: return "Steam could not reach its servers to start this game. Check the connection and try again."
-            case 16: return "Steam reports this game is already running. Close it, then try again."
+            case 5: return "Steam 未确认当前登录账号拥有此游戏的许可。"
+            case 6, 21: return "Steam 无法连接服务器来启动此游戏。请检查网络连接后重试。"
+            case 16: return "Steam 报告此游戏已在运行。请先关闭它再重试。"
             case 17, 19, 20:
                 return waited
-                    ? "Steam could not finish installing content this game needs. Try again later."
-                    : "Steam needs to install or update content this game depends on before it can start. Start the game again to let Madeira Dock wait for Steam."
-            case 18: return "Steam does not see this game as installed."
-            case 28: return "Steam could not find the game's executable."
+                    ? "Steam 无法完成安装此游戏所需的内容。请稍后再试。"
+                    : "此游戏启动前，Steam 需要安装或更新它依赖的内容。请再次启动游戏，让 Madeira Dock 等待 Steam 完成。"
+            case 18: return "Steam 未识别到此游戏已安装。"
+            case 28: return "Steam 找不到此游戏的可执行文件。"
             // Steam's CreateProcess for the game failed: Madeira could not load the program.
-            case 29: return "Steam started this game's program, but Madeira could not load it (Steam reports an invalid platform). Export the log: it names the reason."
-            case 22, 23, 24: return "Steam could not read this game's configuration. Try again."
-            case 25: return "Steam says this game is not released yet."
-            case 26: return "Steam says this game is not available in your region."
-            case 35: return "Steam says this account is playing in another session. Close the game on your other device and start it again."
+            case 29: return "Steam 已启动此游戏的程序，但 Madeira 无法载入它（Steam 报告平台无效）。请导出日志，其中写明了原因。"
+            case 22, 23, 24: return "Steam 无法读取此游戏的配置。请重试。"
+            case 25: return "Steam 显示此游戏尚未发行。"
+            case 26: return "Steam 显示此游戏在你所在的地区不可用。"
+            case 35: return "Steam 显示此账号正在另一个会话中游戏。请在你的其他设备上关闭游戏，然后再次启动。"
             default: return nil
             }
         }
@@ -426,7 +426,7 @@ enum MadeiraDock {
         lastReport = Report()
         let report = drive.appendingPathComponent("madeira-dock.txt")
         if FileManager.default.fileExists(atPath: report.path) { try FileManager.default.removeItem(at: report) }
-        guard let url = transferURL else { throw DockError.message("Dock's private transfer folder is unavailable.") }
+        guard let url = transferURL else { throw DockError.message("Dock 的私有转交文件夹不可用。") }
         var data = try envelope(account: account, token: token, steamID: subject(token), appID: appID)
         defer { data.resetBytes(in: data.startIndex..<data.endIndex) }
         let fm = FileManager.default
@@ -434,12 +434,12 @@ enum MadeiraDock {
         try fm.createDirectory(at: folder, withIntermediateDirectories: true,
                                attributes: [.posixPermissions: 0o700, .protectionKey: FileProtectionType.complete])
         guard try folder.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink != true else {
-            throw DockError.message("Dock's transfer folder is invalid.")
+            throw DockError.message("Dock 的转交文件夹无效。")
         }
         var values = URLResourceValues(); values.isExcludedFromBackup = true
         try folder.setResourceValues(values)
         let descriptor = open(url.path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0o600)
-        guard descriptor >= 0 else { throw DockError.message("Madeira could not create Dock's private sign-in transfer.") }
+        guard descriptor >= 0 else { throw DockError.message("Madeira 无法创建 Dock 的私有登录转交。") }
         let file = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
         do {
             try fm.setAttributes([.protectionKey: FileProtectionType.complete], ofItemAtPath: url.path)

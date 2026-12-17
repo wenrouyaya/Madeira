@@ -2284,11 +2284,11 @@ struct ContentView: View {
 
     private var statusText: String {
         switch jitStatus {
-        case .unknown: return "Not tested"
+        case .unknown: return "未测试"
         case .testing: return "Testing..."
-        case .available: return "Available"
-        case .mappingOnly: return "Needs debugger"
-        case .unavailable: return "Unavailable"
+        case .available: return "可用"
+        case .mappingOnly: return "需要调试器"
+        case .unavailable: return "不可用"
         }
     }
 
@@ -2454,7 +2454,7 @@ struct ContentView: View {
         guard started, StikJITHelper.ready, library.current == nil, wine_process_is_running() == 0 else {
             logStore.log("[jit-on-play] JIT did not come on: the game was not started")
             // A failure has its own error; this one closes the details page as well.
-            if started, library.current == nil { library.error = "JIT is on, but the game could not start. Tap Play again." }
+            if started, library.current == nil { library.error = "JIT 已开启，但游戏无法启动。请再次轻点「开始游戏」。" }
             return
         }
         logStore.log("[jit-on-play] JIT is on: starting the game")
@@ -2482,7 +2482,7 @@ struct ContentView: View {
             if inLibrary { library.jitNotice = StikJITHelper.noDebuggerMessage }
         } else {
             logStore.log("JIT not enabled. Press 'Enable JIT' first.", level: .error)
-            if inLibrary { library.error = "Enable JIT before playing." }
+            if inLibrary { library.error = "请先启用 JIT 再开始游戏。" }
         }
         return false
     }
@@ -2505,14 +2505,14 @@ struct ContentView: View {
     private func cloudNotice(_ appID: Int, name: String, hold: SteamOwnedLibrary.CloudHold) -> LibraryModel.CloudNotice {
         switch hold {
         case .syncing, .stale:
-            return .init(appID: appID, kind: .syncing, title: "Steam Cloud is still syncing",
-                         message: "\(name)'s saves are still being checked or downloaded. Starting now may leave you on older saves.")
+            return .init(appID: appID, kind: .syncing, title: "Steam Cloud 仍在同步",
+                         message: "\(name) 的存档仍在检查或下载中。现在开始游戏可能会使用较旧的存档。")
         case .unchecked(let why):
-            return .init(appID: appID, kind: .unchecked, title: "Steam Cloud could not be checked",
-                         message: "Madeira does not know whether \(name)'s saves on this device are the latest."
-                            + (why.map { " (\($0))" } ?? "") + " If another device has newer saves, starting now means choosing between them later.")
+            return .init(appID: appID, kind: .unchecked, title: "无法检查 Steam Cloud",
+                         message: "Madeira 无法确定本设备上 \(name) 的存档是否为最新。"
+                            + (why.map { " (\($0))" } ?? "") + "如果其他设备上有更新的存档，现在开始游戏意味着之后需要在两者之间做出选择。")
         case .conflict(let count):
-            return .init(appID: appID, kind: .conflict, title: "Saves differ from Steam Cloud",
+            return .init(appID: appID, kind: .conflict, title: "存档与 Steam Cloud 不一致",
                          message: "\(count) of \(name)'s save\(count == 1 ? "" : "s") differ\(count == 1 ? "s" : "") between this device and Steam Cloud. Choose which to keep on the game's page, or start with this device's saves.")
         }
     }
@@ -2520,7 +2520,7 @@ struct ContentView: View {
     /// Syncs the game's saves, then starts it; if the saves are still not settled, asks again.
     private func cloudWait(_ appID: Int) {
         guard SteamOwnedLibrary.shared.cloudWaitingFor == nil else { return }
-        let name = MadeiraDock.games(drive: MadeiraDock.drive).first { $0.id == appID }?.name ?? "This game"
+        let name = MadeiraDock.games(drive: MadeiraDock.drive).first { $0.id == appID }?.name ?? "这款游戏"
         Task { @MainActor in
             let hold = await SteamOwnedLibrary.shared.settleCloud(appID)
             if let hold {
@@ -2558,7 +2558,7 @@ struct ContentView: View {
             launchLibraryEntry(entry); return
         }
         LogStore.shared.log("[shortcut] \(exe) is not in the library: not started", level: .error)
-        library.error = "This shortcut's game is not in the library. Add it to the library, then use the shortcut again."
+        library.error = "此快捷指令对应的游戏不在游戏库中。请先将其添加到游戏库，然后再使用此快捷指令。"
     }
 
     /// Play in the library (Library.swift): checks that a session can start,
@@ -2575,7 +2575,7 @@ struct ContentView: View {
         // any library game (SteamDirectStart).
         if let appID = entry.steamAppID, !entry.startsSteamGameDirectly {
             guard let game = MadeiraDock.games(drive: MadeiraDock.drive).first(where: { $0.id == appID }) else {
-                library.error = "Steam no longer lists this game as installed. Refresh the library and try again."; return
+                library.error = "Steam 显示此游戏已不再安装。请刷新游戏库后重试。"; return
             }
             LogStore.shared.log("[steam-games] play app=\(appID)")
             // madeira-bcd: the game's own options (AVX, NVIDIA, Wine's C++ runtime, its
@@ -2587,13 +2587,13 @@ struct ContentView: View {
         if let appID = entry.steamAppID {
             guard cloudClear(appID, name: entry.title, retry: { launchLibraryEntry(entry) }) else { return }
             guard entry.steamProgram?.isEmpty == false else {
-                library.error = "Choose the program to start in Game details › Steam › Program."; return
+                library.error = "请在「游戏详情 › Steam › 程序」中选择要启动的程序。"; return
             }
             LogStore.shared.log("[steam-start] app=\(appID) direct source=\(entry.steamProgramSource ?? "-") " +
                                 "args=\(entry.launchArguments.isEmpty ? 0 : 1) folder=\(entry.steamWorkingWindowsPath == nil ? "program" : "steam")")
         }
         guard wine_process_is_running() == 0, wineserver_is_running() == 0, library.current == nil else {
-            library.error = "A session is already running."; return
+            library.error = "已有一个会话正在运行。"; return
         }
         // One Wine session per app run (see LibraryModel.sessionsThisRun).
         if LibraryModel.sessionsThisRun > 0, MadeiraConfig.flag("MADEIRA_ONE_SESSION_PER_RUN") {
@@ -2614,7 +2614,7 @@ struct ContentView: View {
     /// service (EALibrary.prepareLaunch); every other launch starts without that environment.
     private func startLibraryEntry(_ entry: LibraryEntry, epicReady: Bool = false, eaReady: Bool = false) {
         guard !EpicCloud.shared.isBusy else {
-            library.error = "Wait for Epic Cloud save sync to finish before starting a game."
+            library.error = "请等待 Epic 云存档同步完成后再开始游戏。"
             return
         }
         if entry.eaOfferID == nil { EALibrary.clearEnvironment() }
@@ -2625,7 +2625,7 @@ struct ContentView: View {
                     startLibraryEntry(entry, epicReady: epicReady, eaReady: true)
                 } catch {
                     LogStore.shared.log("[ea-launch] offer=\(offer) not started: \(error.localizedDescription)", level: .error)
-                    library.error = "This EA game could not be prepared: \(error.localizedDescription)"
+                    library.error = "无法准备此 EA 游戏：\(error.localizedDescription)"
                 }
             }
             return
@@ -2638,14 +2638,14 @@ struct ContentView: View {
                     startLibraryEntry(entry, epicReady: true)
                 } catch {
                     LogStore.shared.log("[epic-launch] app=\(app) not started: no sign-in arguments", level: .error)
-                    library.error = "This Epic game could not get its sign-in from Epic: \(error.localizedDescription)"
+                    library.error = "此 Epic 游戏无法从 Epic 获取登录信息：\(error.localizedDescription)"
                 }
             }
             return
         }
         // ml2021: Big Picture's batch exists only once written; the preflight checks the file.
         if entry.bigPicture == true, !LibraryEntry.writeBigPictureBatch() {
-            library.error = "Big Picture needs Madeira Dock's Steam components (Settings › Steam) to start from."
+            library.error = "Big Picture 需要先安装 Madeira Dock 的 Steam 组件（设置 › Steam）才能启动。"
             return
         }
         // A GOG game's install-script registry values (The Witcher's launcher needs its
@@ -2670,7 +2670,7 @@ struct ContentView: View {
         guard entry.launchWindowsPath.utf8.count < 1024, entry.launchArguments.utf8.count < 4096 else {
             LibraryEntry.setTransientArguments(nil, for: entry.id)
             GOGGalaxy.shared.stop()
-            library.error = "The executable path or launch arguments are too long."; return
+            library.error = "可执行文件路径或启动参数过长。"; return
         }
         entry.configureLaunch()
         // madeira-bcd: the game's own options (LibraryBCD.swift).
@@ -3509,7 +3509,7 @@ struct ContentView: View {
         guard cloudClear(game.id, name: game.name, retry: { startDock(game, compactPool: compactPool, profile: profile) }) else { return }
         guard wine_process_is_running() == 0, wineserver_is_running() == 0, !inLibrary || library.current == nil else {
             logStore.log("[madeira-dock] a session already ran in this app run; restart Madeira first", level: .error)
-            if inLibrary { library.error = "A session is already running." }
+            if inLibrary { library.error = "已有一个会话正在运行。" }
             return
         }
         if inLibrary, LibraryModel.sessionsThisRun > 0, MadeiraConfig.flag("MADEIRA_ONE_SESSION_PER_RUN") {
@@ -3527,7 +3527,7 @@ struct ContentView: View {
         do {
             try MadeiraDock.validate(game, drive: MadeiraDock.drive)
             try profile?.validate()
-            guard SteamSignIn.isSignedIn else { throw DockError.message("Sign in to Steam in Madeira before starting Dock.") }
+            guard SteamSignIn.isSignedIn else { throw DockError.message("请先在 Madeira 中登录 Steam，再启动 Dock。") }
         } catch { fail(error); return }
         // Only one sign-in of the account may be online: the app's own Steam connection
         // (library, playtime, downloads) logs off and its socket closes before the sign-in
@@ -3559,10 +3559,10 @@ struct ContentView: View {
                 // The launch state may have changed while the connection closed.
                 guard StikJITHelper.ready, wine_process_is_running() == 0, wineserver_is_running() == 0,
                       !inLibrary || library.current == nil else {
-                    throw DockError.message("The launch state changed. Enable JIT and try again.")
+                    throw DockError.message("启动状态已改变。请启用 JIT 后重试。")
                 }
                 guard let signIn = SteamSignIn.credentialsForDock() else {
-                    throw DockError.message("Sign in to Steam in Madeira before starting Dock.")
+                    throw DockError.message("请先在 Madeira 中登录 Steam，再启动 Dock。")
                 }
                 try MadeiraDock.writeHandoff(account: signIn.accountName, token: signIn.refreshToken, appID: game.id)
             } catch { fail(error); return }
@@ -3782,7 +3782,7 @@ struct ContentView: View {
             }
             if let custom { pick(custom) }
         } label: {
-            Label("\(cw)×\(ch)" + (pending ? " · next launch" : ""), systemImage: "rectangle.dashed")
+            Label("\(cw)×\(ch)" + (pending ? " · 下次启动生效" : ""), systemImage: "rectangle.dashed")
         }
         .buttonStyle(.bordered)
     }
@@ -3889,27 +3889,27 @@ struct SetupGuideView: View {
                 Section("Requirements") {
                     guideRow(
                         icon: "cpu",
-                        title: "JIT Compilation",
-                        detail: "Required for x86 code translation. On iOS 26, StikDebug must stay attached — assign the 'universal' or 'MeloNX' JIT script to Madeira in StikDebug."
+                        title: "JIT 编译",
+                        detail: "x86 代码转译所必需。在 iOS 26 上，StikDebug 必须保持连接——请在 StikDebug 中为 Madeira 指定“universal”或“MeloNX” JIT 脚本。"
                     )
                     guideRow(
                         icon: "memorychip",
-                        title: "Increased Memory Limit",
-                        detail: "Raises the Jetsam memory threshold. Included in the app entitlements. If not detected, use GetMoreRam to inject it."
+                        title: "提高内存上限",
+                        detail: "提高 Jetsam 内存阈值。已包含在 App 权限中。如果未检测到，请使用 GetMoreRam 注入。"
                     )
                     guideRow(
                         icon: "arrow.up.left.and.arrow.down.right",
-                        title: "Extended Virtual Addressing",
-                        detail: "Expands virtual address space to ~64GB. Required for large games. Must be injected via GetMoreRam (free accounts can't provision this)."
+                        title: "扩展虚拟寻址",
+                        detail: "将虚拟地址空间扩展至约 64GB。大型游戏必需。必须通过 GetMoreRam 注入（免费账户无法配置此权限）。"
                     )
                 }
 
                 Section("Setup Steps") {
-                    stepRow(number: 1, text: "Install Madeira via SideStore or Xcode")
-                    stepRow(number: 2, text: "Install GetMoreRam and run it to inject memory entitlements into your App ID")
-                    stepRow(number: 3, text: "Reinstall Madeira with the same IPA to apply injected entitlements")
-                    stepRow(number: 4, text: "In StikDebug, assign the 'universal' JIT script to Madeira and launch it")
-                    stepRow(number: 5, text: "Launch Madeira and tap 'Test JIT' to verify")
+                    stepRow(number: 1, text: "通过 SideStore 或 Xcode 安装 Madeira")
+                    stepRow(number: 2, text: "安装并运行 GetMoreRam，将内存权限注入你的 App ID")
+                    stepRow(number: 3, text: "使用同一个 IPA 重新安装 Madeira，使注入的权限生效")
+                    stepRow(number: 4, text: "在 StikDebug 中为 Madeira 指定“universal” JIT 脚本并启动它")
+                    stepRow(number: 5, text: "启动 Madeira 并轻点“Test JIT”进行验证")
                 }
 
                 Section("About") {
@@ -4439,7 +4439,7 @@ struct TouchControlsOverlay: View {
                         .background(GlassShape())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Done editing controls")
+                .accessibilityLabel("完成控件编辑")
             } else {
                 // The iOS keyboard for the game, as ⌨ in the portrait key row.
                 glassButton("keyboard") { MetalBackedView.toggleKeyboard() }
@@ -4568,7 +4568,7 @@ extension View {
 /// and in Settings › Appearance. The overlay's top bar stays glass.
 enum TouchControlStyle {
     static let key = "madeiraControlsStyle"
-    static let styles: [(id: String, name: String)] = [("glass", "Glass"), ("solid", "Solid")]
+    static let styles: [(id: String, name: String)] = [("glass", "玻璃"), ("solid", "纯色")]
     static let solidFill = Color(red: 0.17, green: 0.17, blue: 0.19)
     static func isSolid(_ style: String) -> Bool { style == "solid" }
 }
@@ -4861,7 +4861,7 @@ struct MappingPanel: View {
                         .frame(width: 44, height: 36)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(control.locked == true ? "Unlock control" : "Lock control")
+                .accessibilityLabel(control.locked == true ? "解锁控件" : "锁定控件")
             }
             HStack(spacing: 8) {
                 Text("Size").font(.system(size: 12))
@@ -4880,7 +4880,7 @@ struct MappingPanel: View {
                     .id(control.id)
                     .disabled(control.locked == true)
                     .accessibilityLabel("Control size")
-                    .accessibilityValue("\(Int(control.scale * 100)) percent")
+                    .accessibilityValue("百分之 \(Int(control.scale * 100))")
                 Text("\(Int(control.scale * 100))%")
                     .font(.system(size: 12).monospacedDigit())
                     .frame(width: 42, alignment: .trailing)
@@ -4985,14 +4985,14 @@ struct MappingPanel: View {
             if GamepadInput.keyboardMouseAvailable, !control.action.isPad, control.action != .none, control.action != .keyboardToggle {
                 bindingSection
             }
-            section("Pointer, sticks & special", [
-                ("L click", .mouseLeft), ("R click", .mouseRight),
-                ("WASD", .joystickWASD), ("Arrows", .joystickArrows),
+            section("指针、摇杆与特殊", [
+                ("左键", .mouseLeft), ("右键", .mouseRight),
+                ("WASD", .joystickWASD), ("方向键", .joystickArrows),
                 ("Keyboard", .keyboardToggle), ("None", .none),
             ])
             section("Letters", letters)
             section("Numbers", digits)
-            section("Function", fkeys)
+            section("功能键", fkeys)
             section("Modifiers & editing", [
                 ("Esc", .key(0x1B)), ("Tab", .key(0x09)), ("Caps", .key(0x14)),
                 ("Shift", .key(0x10)), ("Ctrl", .key(0x11)), ("Alt", .key(0x12)),
@@ -5016,20 +5016,20 @@ struct MappingPanel: View {
     private var controllerTab: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Controller controls feed XInput player 1. LS and RS are analogue sticks; "
-                 + "LT and RT are full-press triggers. Touch and physical controls can be used together.")
+                 + "LT 和 RT 为全按扳机。触控与实体控制可同时使用。")
                 .font(.system(size: 11))
                 .foregroundStyle(.orange.opacity(0.95))
                 .fixedSize(horizontal: false, vertical: true)
-            section("Face", [("A", .pad("A")), ("B", .pad("B")), ("X", .pad("X")), ("Y", .pad("Y"))])
+            section("主按键", [("A", .pad("A")), ("B", .pad("B")), ("X", .pad("X")), ("Y", .pad("Y"))])
             section("D-pad", [("D↑", .pad("D↑")), ("D↓", .pad("D↓")),
                               ("D←", .pad("D←")), ("D→", .pad("D→"))])
-            section("Bumpers & triggers", [("LB", .pad("LB")), ("RB", .pad("RB")),
+            section("肩键与扳机", [("LB", .pad("LB")), ("RB", .pad("RB")),
                                            ("LT", .pad("LT")), ("RT", .pad("RT"))])
-            section("Sticks", [("LS", .pad("LS")), ("RS", .pad("RS")),
+            section("摇杆", [("LS", .pad("LS")), ("RS", .pad("RS")),
                                ("L3", .pad("L3")), ("R3", .pad("R3"))])
             // Start and Select are XInput's Menu and View; the layout keeps the
             // XInput names, the chips and the buttons read Start/Select.
-            section("System", [("Start", .pad("Menu")), ("Select", .pad("View")),
+            section("系统", [("Start", .pad("Menu")), ("Select", .pad("View")),
                                ("Guide", .pad("Guide"))])
         }
     }

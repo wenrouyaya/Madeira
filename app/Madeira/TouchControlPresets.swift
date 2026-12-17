@@ -42,12 +42,12 @@ struct ControlPreset: Codable, Identifiable, Equatable {
 
 enum GestureZoneKind: String, Codable, CaseIterable {
     case stick, swipe, look
-    var title: String { switch self { case .stick: "Stick"; case .swipe: "Swipe"; case .look: "Look" } }
+    var title: String { switch self { case .stick: "摇杆"; case .swipe: "滑动"; case .look: "视角" } }
 }
 
 enum SwipeDirections: String, Codable, CaseIterable {
     case four, horizontal, vertical
-    var title: String { switch self { case .four: "All"; case .horizontal: "Left/Right"; case .vertical: "Up/Down" } }
+    var title: String { switch self { case .four: "全部"; case .horizontal: "Left/Right"; case .vertical: "Up/Down" } }
 }
 
 struct GestureZone: Codable, Identifiable, Equatable {
@@ -266,8 +266,8 @@ struct ControlPresetStore: Equatable {
     /// "Custom Layout N", the lowest N not taken.
     func nextCustomName() -> String {
         var n = 1
-        while named("Custom Layout \(n)") != nil { n += 1 }
-        return "Custom Layout \(n)"
+        while named("自定义布局 \(n)") != nil { n += 1 }
+        return "自定义布局 \(n)"
     }
 
     enum SaveResult: Equatable {
@@ -581,7 +581,7 @@ struct ControlLayoutMenu: View {
         }
         .alert("Keep the current controls?", isPresented: shown($pending)) {
             if !presets.readOnly {
-                Button("Keep as \u{201C}\(presets.store.nextCustomName())\u{201D}") {
+                Button("保存为 \u{201C}\(presets.store.nextCustomName())\u{201D}") {
                     let choice = pending
                     pending = nil
                     presets.keepCurrent()
@@ -597,7 +597,7 @@ struct ControlLayoutMenu: View {
         } message: {
             Text("The controls on screen are not saved in a layout.")
         }
-        .alert("Delete \u{201C}\(confirmDelete?.name ?? "")\u{201D}?", isPresented: shown($confirmDelete)) {
+        .alert("删除 \u{201C}\(confirmDelete?.name ?? "")\u{201D}?", isPresented: shown($confirmDelete)) {
             Button("Delete", role: .destructive) {
                 if let p = confirmDelete, presets.delete(p.id) { didChoose?(false) }
                 confirmDelete = nil
@@ -621,7 +621,7 @@ struct ControlLayoutMenu: View {
                 Button("Create new layout", systemImage: "plus") { request(.create) }
             }
             if let a = presets.active, !ControlPresetStore.isBuiltIn(a.id), !presets.readOnly {
-                Button("Delete \u{201C}\(a.name)\u{201D}", systemImage: "trash", role: .destructive) {
+                Button("删除 \u{201C}\(a.name)\u{201D}", systemImage: "trash", role: .destructive) {
                     confirmDelete = a
                 }
             }
@@ -636,7 +636,7 @@ struct ControlLayoutMenu: View {
                     .background(GlassShape(circle: true))
             case .row:
                 HStack(spacing: 4) {
-                    Text(presets.active?.name ?? "Custom")
+                    Text(presets.active?.name ?? "自定义")
                     Image(systemName: "chevron.up.chevron.down").font(.caption)
                 }
             }

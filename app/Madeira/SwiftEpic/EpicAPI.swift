@@ -32,18 +32,18 @@ enum EpicAPIError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .signedOut: return "Sign in to Epic Games to continue."
+        case .signedOut: return "请登录 Epic Games 以继续。"
         case .epic(let code, let message):
             if code.hasSuffix("invalid_grant") || code.hasSuffix("authorization_code_not_found") {
-                return "Epic did not accept this sign-in code. Codes work once and expire after a few minutes: sign in again."
+                return "Epic 未接受此登录码。登录码只能使用一次，且几分钟后过期：请重新登录。"
             }
             if code.hasSuffix("corrective_action_required") {
-                return "Epic needs you to act on your account first (for example to accept new terms). Sign in at epicgames.com, then try again."
+                return "Epic 需要你先处理账户事项（例如接受新条款）。请在 epicgames.com 登录，然后重试。"
             }
-            return message.isEmpty ? "Epic refused the request (\(code))." : message
-        case .http(let status): return "Epic's server answered with HTTP \(status). Try again later."
-        case .invalid(let what): return "Epic sent an unexpected answer (\(what))."
-        case .manifestHash: return "The game's file list from Epic failed its checksum. Try again."
+            return message.isEmpty ? "Epic 拒绝了请求（\(code)）。" : message
+        case .http(let status): return "Epic 服务器返回了 HTTP \(status)。请稍后再试。"
+        case .invalid(let what): return "Epic 返回了意外的响应（\(what)）。"
+        case .manifestHash: return "来自 Epic 的游戏文件列表校验失败。请重试。"
         }
     }
 
@@ -173,9 +173,9 @@ actor EpicAPI {
     }
 
     static func correctiveMessage(_ action: String) -> String {
-        let what = action.contains("EULA") ? "accept Epic's license agreement"
-            : action.contains("PRIVACY") ? "accept Epic's privacy policy" : "complete a step on your account"
-        return "Epic needs you to \(what) before it gives Madeira a sign-in code. Sign in at store.epicgames.com in Safari and accept it (or sign in once with the Epic Games Launcher on a computer), then reload this page."
+        let what = action.contains("EULA") ? "接受 Epic 的许可协议"
+            : action.contains("PRIVACY") ? "接受 Epic 的隐私政策" : "在账户上完成一个步骤"
+        return "Epic 需要你先\(what)，才会给 Madeira 发放登录码。请在 Safari 中登录 store.epicgames.com 并接受（或在电脑上用 Epic Games Launcher 登录一次），然后重新加载此页面。"
     }
 
     private let http: URLSession

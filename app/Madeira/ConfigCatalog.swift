@@ -115,7 +115,7 @@ struct AllSettingsView: View {
                     Text("For anything not listed, such as env.FEX_TSOENABLED = 1.")
                 }
             }
-            .searchable(text: $search, prompt: "Search options")
+            .searchable(text: $search, prompt: "搜索选项")
             .navigationTitle("All settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
@@ -139,7 +139,7 @@ struct ConfigOptionRow: View {
             }
             HStack(spacing: 8) {
                 if !option.title.isEmpty { Text(option.key).font(.caption2.monospaced()) }
-                if !option.defaultValue.isEmpty { Text("default \(option.defaultValue)").font(.caption2) }
+                if !option.defaultValue.isEmpty { Text("默认值 \(option.defaultValue)").font(.caption2) }
                 if value != nil { Text("set").font(.caption2.weight(.semibold)).foregroundStyle(.tint) }
             }
             .foregroundStyle(.secondary)
@@ -161,7 +161,7 @@ struct ConfigOptionRow: View {
         case .choice:
             Picker(option.displayTitle, selection: Binding(get: { value ?? "" }, set: { value = $0.isEmpty ? nil : $0 })) {
                 ForEach(option.choices, id: \.self) { Text($0.label).tag($0.value) }
-                if let v = value, !option.choices.contains(where: { $0.value == v }) { Text("Custom: \(v)").tag(v) }
+                if let v = value, !option.choices.contains(where: { $0.value == v }) { Text("自定义：\(v)").tag(v) }
             }
         case .int, .text:
             HStack {
@@ -213,14 +213,14 @@ struct SettingsSearchResults: View {
         let hits = self.hits
         Section {
             if hits.isEmpty {
-                Text("No other options match \u{201C}\(query)\u{201D}.").foregroundStyle(.secondary)
+                Text("没有其他选项匹配 \u{201C}\(query)\u{201D}。").foregroundStyle(.secondary)
             }
             ForEach(hits.prefix(Self.limit)) { ConfigOptionRow(option: $0, value: binding($0.key)) }
         } header: {
-            Text(hits.isEmpty ? "Options" : "Options (\(hits.count))")
+            Text(hits.isEmpty ? "选项" : "选项（\(hits.count)）")
         } footer: {
             if hits.count > Self.limit {
-                Text("Showing \(Self.limit) of \(hits.count). Refine the search, or open All settings.")
+                Text("显示 \(hits.count) 项中的 \(Self.limit) 项。请细化搜索，或打开「全部设置」。")
             } else if !hits.isEmpty {
                 Text("Most options are read when Madeira starts: close it from the app switcher after a change.")
             }

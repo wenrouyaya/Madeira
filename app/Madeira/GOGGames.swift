@@ -75,7 +75,7 @@ struct GOGGamesSection: View {
         let collapsible = SteamGamesSection.collapsible
         VStack(alignment: .leading, spacing: 14) {
             LibrarySectionHeader(title: "GOG", count: mine.count, collapsed: collapsible ? $hidden : nil) {
-                if gog.refreshing { ProgressView().accessibilityLabel("Refreshing GOG library") }
+                if gog.refreshing { ProgressView().accessibilityLabel("正在刷新 GOG 游戏库") }
             }
             if !(hidden && collapsible) {
                 if !gog.signedIn {
@@ -84,8 +84,8 @@ struct GOGGamesSection: View {
                 if !mine.isEmpty {
                     LibraryCells(items: mine, layout: layout, width: width) { item, list, dense in cell(item, list: list, dense: dense) }
                 } else if gog.signedIn && !gog.refreshing && others.isEmpty && search.isEmpty {
-                    Text(gog.libraryUpdated == nil ? "Pull down to load your GOG library."
-                         : "No Windows games were found in this GOG library.").foregroundStyle(.secondary)
+                    Text(gog.libraryUpdated == nil ? "下拉以加载你的 GOG 游戏库。"
+                         : "这个 GOG 游戏库中没有找到 Windows 游戏。").foregroundStyle(.secondary)
                 }
                 if gog.signedIn && !others.isEmpty {
                     Button {
@@ -99,7 +99,7 @@ struct GOGGamesSection: View {
                                 .rotationEffect(.degrees(showUninstalled ? 90 : 0)).foregroundStyle(.secondary)
                         }.contentShape(Rectangle()).frame(minHeight: 44)
                     }.buttonStyle(.plain)
-                        .accessibilityValue(showUninstalled ? "Shown" : "Hidden")
+                        .accessibilityValue(showUninstalled ? "显示" : "隐藏")
                     if showUninstalled {
                         LibraryCells(items: others, layout: layout, width: width) { item, list, dense in cell(item, list: list, dense: dense) }
                     }
@@ -245,7 +245,7 @@ struct GOGGameCell: View {
         if let download {
             badge(state(download))
         } else if item.installed != nil, let entry {
-            LibraryBadges(entry: entry, note: gog.updateAvailable(item.id) ? "Update" : nil).foregroundStyle(.secondary)
+            LibraryBadges(entry: entry, note: gog.updateAvailable(item.id) ? "可更新" : nil).foregroundStyle(.secondary)
         } else if item.installed == nil {
             badge("Not installed")
         }
@@ -253,10 +253,10 @@ struct GOGGameCell: View {
 
     private func state(_ download: GOGLibrary.Download) -> String {
         switch download.state {
-        case .queued: return "Waiting"
-        case .active: return download.progress.phase == .verifying ? "Checking files" : "Downloading \(Int(download.progress.fraction * 100))%"
-        case .paused: return "Paused"
-        case .failed: return "Download failed"
+        case .queued: return "等待中"
+        case .active: return download.progress.phase == .verifying ? "正在校验文件" : "正在下载 \(Int(download.progress.fraction * 100))%"
+        case .paused: return "已暂停"
+        case .failed: return "下载失败"
         }
     }
 
@@ -305,20 +305,20 @@ struct GOGDownloadStatus: View {
     private var caption: String {
         let p = download.progress
         switch download.state {
-        case .queued: return "Waiting for the other GOG download to finish…"
-        case .paused: return p.totalBytes > 0 ? "Paused at \(Int(p.fraction * 100))%" : "Paused"
+        case .queued: return "正在等待另一个 GOG 下载完成…"
+        case .paused: return p.totalBytes > 0 ? "已暂停，进度 \(Int(p.fraction * 100))%" : "已暂停"
         case .failed(let message): return message
         case .active:
             switch p.phase {
-            case .preparing: return p.step.map { $0 + "…" } ?? "Preparing download…"
-            case .verifying: return "Checking installed files… \(Int(p.fraction * 100))%"
+            case .preparing: return p.step.map { $0 + "…" } ?? "正在准备下载…"
+            case .verifying: return "正在校验已安装的文件… \(Int(p.fraction * 100))%"
             case .finishing: return "Finishing…"
             case .downloading:
-                var parts = ["\(Int(p.fraction * 100))%", "\(gogBytes(p.doneBytes)) of \(gogBytes(p.totalBytes))"]
+                var parts = ["\(Int(p.fraction * 100))%", "\(gogBytes(p.doneBytes)) / \(gogBytes(p.totalBytes))"]
                 if p.bytesPerSecond > 0 {
                     parts.append("\(gogBytes(UInt64(p.bytesPerSecond)))/s")
                     let left = Double(p.totalBytes - min(p.doneBytes, p.totalBytes)) / p.bytesPerSecond
-                    if left.isFinite, left > 60 { parts.append("about \(Int(left / 60) + 1) min left") }
+                    if left.isFinite, left > 60 { parts.append("约剩 \(Int(left / 60) + 1) 分钟") }
                 }
                 return parts.joined(separator: " · ")
             }
@@ -365,8 +365,8 @@ struct GOGGameSheet: View {
                         if item.installed == nil {
                             switch gog.sizes[productID] {
                             case .known(let download, let install):
-                                if download > 0 { LabeledContent("Download size", value: "About " + ByteCountFormatter.string(fromByteCount: download, countStyle: .file)) }
-                                if install > 0 { LabeledContent("Size on this device", value: "About " + ByteCountFormatter.string(fromByteCount: install, countStyle: .file)) }
+                                if download > 0 { LabeledContent("Download size", value: "约 " + ByteCountFormatter.string(fromByteCount: download, countStyle: .file)) }
+                                if install > 0 { LabeledContent("Size on this device", value: "约 " + ByteCountFormatter.string(fromByteCount: install, countStyle: .file)) }
                             case .unavailable(let reason):
                                 Text(reason).font(.caption).foregroundStyle(.secondary)
                             case nil:
@@ -374,7 +374,7 @@ struct GOGGameSheet: View {
                             }
                         }
                         if let freeSpace { LabeledContent("Free space on this device", value: ByteCountFormatter.string(fromByteCount: freeSpace, countStyle: .file)) }
-                        Text("Games download directly from GOG with your account into C:\\GOG Games, with the DLC you own. Keep Madeira open while it downloads: in the background iOS allows only a short time, then the download pauses and continues when you return. A download also pauses while a game is running.")
+                        Text("游戏会用你的账户直接从 GOG 下载到 C:\\GOG Games，并附带你拥有的 DLC。下载时请保持 Madeira 在前台：iOS 只允许在后台运行很短时间，之后下载会暂停，回到 App 后继续。游戏运行时下载也会暂停。")
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                 } else {
@@ -388,7 +388,7 @@ struct GOGGameSheet: View {
                 freeSpace = GOGDownloader.freeSpace(at: URL.documentsDirectory)
             }
             .task(id: productID) { await gog.loadSize(productID) }
-            .confirmationDialog(gog.installed[productID] == nil ? "Cancel this download? Downloaded files are deleted." : "Stop this download?",
+            .confirmationDialog(gog.installed[productID] == nil ? "Cancel this download? Downloaded files are deleted." : "停止这个下载？",
                                 isPresented: $confirmCancel, titleVisibility: .visible) {
                 Button("Cancel download", role: .destructive) { gog.cancel(productID) }
                 Button("Keep downloading", role: .cancel) {}
@@ -400,9 +400,9 @@ struct GOGGameSheet: View {
         if let download = gog.downloads[productID] {
             switch download.state {
             case .active, .queued:
-                Button { gog.pause(productID) } label: { steamActionLabel("Pause", symbol: "pause.fill") }.buttonStyle(.bordered)
+                Button { gog.pause(productID) } label: { steamActionLabel("暂停", symbol: "pause.fill") }.buttonStyle(.bordered)
             case .paused:
-                Button { gog.install(productID) } label: { steamActionLabel("Resume", symbol: "arrow.down.circle.fill") }.buttonStyle(.borderedProminent)
+                Button { gog.install(productID) } label: { steamActionLabel("继续", symbol: "arrow.down.circle.fill") }.buttonStyle(.borderedProminent)
             case .failed:
                 Button { gog.install(productID) } label: { steamActionLabel("Try again", symbol: "arrow.clockwise") }.buttonStyle(.borderedProminent)
             }
@@ -415,7 +415,7 @@ struct GOGGameSheet: View {
             }.buttonStyle(.borderedProminent)
         } else if item.owned != nil {
             Button { gog.install(productID) } label: {
-                steamActionLabel(gog.hasPartialDownload(productID) ? "Resume download" : "Install", symbol: "arrow.down.circle.fill")
+                steamActionLabel(gog.hasPartialDownload(productID) ? "Resume download" : "安装", symbol: "arrow.down.circle.fill")
             }.buttonStyle(.borderedProminent).disabled(!gog.signedIn)
         }
     }
@@ -435,7 +435,7 @@ struct GOGSetupRows: View {
             Text("Installed before Madeira added GOG's redistributables. Repair installed files adds them.")
                 .font(.caption).foregroundStyle(.secondary)
         } else if !programs.isEmpty || !notes.isEmpty {
-            DisclosureGroup("Redistributables (\(programs.count + notes.count))") {
+            DisclosureGroup("运行库（\(programs.count + notes.count)）") {
                 ForEach(programs, id: \.id) { program in
                     LabeledContent(program.name, value: Self.text(GOGSetup.state(program.id, drive: LibraryModel.drive)))
                 }
@@ -451,9 +451,9 @@ struct GOGSetupRows: View {
 
     static func text(_ state: GOGSetup.State) -> String {
         switch state {
-        case .pending: return "Installs at the next start"
+        case .pending: return "下次启动时安装"
         case .done: return "Installed"
-        case .failed(let code): return "Failed (code \(code)); Repair runs it again"
+        case .failed(let code): return "失败（代码 \(code)）；「修复」会重新运行"
         }
     }
 }
@@ -505,7 +505,7 @@ struct GOGEntrySection: View {
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 if record.galaxy != nil, GOGGalaxy.enabled {
-                    LabeledContent("Achievements and stats", value: gog.signedIn ? "On while it runs" : "Sign in to GOG")
+                    LabeledContent("Achievements and stats", value: gog.signedIn ? "运行时开启" : "Sign in to GOG")
                 }
                 GOGSetupRows(record: record)
             }
@@ -525,7 +525,7 @@ struct GOGEntrySection: View {
             }
             await gog.checkForUpdate(id)
         }
-        .confirmationDialog("Uninstall \(entry.title)? Its downloaded files are deleted from this device. Saves stored elsewhere are kept.",
+        .confirmationDialog("卸载 \(entry.title)？已下载的文件将从本设备删除，存放在其他位置的存档会保留。",
                             isPresented: $confirmUninstall, titleVisibility: .visible) {
             Button("Uninstall", role: .destructive) {
                 gog.uninstall(id)
@@ -560,7 +560,7 @@ struct GOGSettingsSection: View {
     var body: some View {
         Section {
             if gog.signedIn {
-                LabeledContent("Signed in as", value: gog.accountName ?? "GOG account")
+                LabeledContent("Signed in as", value: gog.accountName ?? "GOG 账户")
                 Button("Sign out of GOG", role: .destructive) { confirmSignOut = true }
             } else {
                 Button { open(.gogSignIn) } label: { Label("Sign in to GOG", systemImage: "person.crop.circle.badge.plus") }
@@ -597,7 +597,7 @@ struct GOGSignInView: View {
             Group {
                 if gog.signedIn {
                     Form {
-                        LabeledContent("Signed in as", value: gog.accountName ?? "GOG account")
+                        LabeledContent("Signed in as", value: gog.accountName ?? "GOG 账户")
                         Button("Sign out", role: .destructive) { gog.signOut() }
                     }
                 } else {
@@ -640,7 +640,7 @@ struct GOGSignInView: View {
     private func submit(_ text: String) {
         guard !busy else { return }
         guard let code = GOGAPI.authorizationCode(in: text) else {
-            failure = "This is not a GOG sign-in address. Copy the address of the page GOG opens after you sign in."
+            failure = "这不是 GOG 登录地址。请复制登录后 GOG 打开的页面地址。"
             return
         }
         busy = true

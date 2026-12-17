@@ -76,7 +76,7 @@ struct EpicGamesSection: View {
         let collapsible = SteamGamesSection.collapsible
         VStack(alignment: .leading, spacing: 14) {
             LibrarySectionHeader(title: "Epic Games", count: mine.count, collapsed: collapsible ? $hidden : nil) {
-                if epic.refreshing { ProgressView().accessibilityLabel("Refreshing Epic Games library") }
+                if epic.refreshing { ProgressView().accessibilityLabel("正在刷新 Epic Games 游戏库") }
             }
             if !(hidden && collapsible) {
                 if !epic.signedIn {
@@ -85,8 +85,8 @@ struct EpicGamesSection: View {
                 if !mine.isEmpty {
                     LibraryCells(items: mine, layout: layout, width: width) { item, list, dense in cell(item, list: list, dense: dense) }
                 } else if epic.signedIn && !epic.refreshing && others.isEmpty && search.isEmpty {
-                    Text(epic.libraryUpdated == nil ? "Pull down to load your Epic Games library."
-                         : "No Windows games were found in this Epic Games library.").foregroundStyle(.secondary)
+                    Text(epic.libraryUpdated == nil ? "下拉以加载你的 Epic Games 游戏库。"
+                         : "这个 Epic Games 游戏库中没有找到 Windows 游戏。").foregroundStyle(.secondary)
                 }
                 if epic.signedIn && !others.isEmpty {
                     Button {
@@ -100,7 +100,7 @@ struct EpicGamesSection: View {
                                 .rotationEffect(.degrees(showUninstalled ? 90 : 0)).foregroundStyle(.secondary)
                         }.contentShape(Rectangle()).frame(minHeight: 44)
                     }.buttonStyle(.plain)
-                        .accessibilityValue(showUninstalled ? "Shown" : "Hidden")
+                        .accessibilityValue(showUninstalled ? "显示" : "隐藏")
                     if showUninstalled {
                         LibraryCells(items: others, layout: layout, width: width) { item, list, dense in cell(item, list: list, dense: dense) }
                     }
@@ -246,7 +246,7 @@ struct EpicGameCell: View {
         if let download {
             badge(state(download))
         } else if item.installed != nil, let entry {
-            LibraryBadges(entry: entry, note: epic.updateAvailable(item.id) ? "Update" : nil).foregroundStyle(.secondary)
+            LibraryBadges(entry: entry, note: epic.updateAvailable(item.id) ? "可更新" : nil).foregroundStyle(.secondary)
         } else if item.installed == nil {
             badge("Not installed")
         }
@@ -254,10 +254,10 @@ struct EpicGameCell: View {
 
     private func state(_ download: EpicLibrary.Download) -> String {
         switch download.state {
-        case .queued: return "Waiting"
-        case .active: return download.progress.phase == .verifying ? "Checking files" : "Downloading \(Int(download.progress.fraction * 100))%"
-        case .paused: return "Paused"
-        case .failed: return "Download failed"
+        case .queued: return "等待中"
+        case .active: return download.progress.phase == .verifying ? "正在校验文件" : "正在下载 \(Int(download.progress.fraction * 100))%"
+        case .paused: return "已暂停"
+        case .failed: return "下载失败"
         }
     }
 
@@ -302,20 +302,20 @@ struct EpicDownloadStatus: View {
     private var caption: String {
         let p = download.progress
         switch download.state {
-        case .queued: return "Waiting to start…"
-        case .paused: return p.totalBytes > 0 ? "Paused at \(Int(p.fraction * 100))%" : "Paused"
+        case .queued: return "等待开始…"
+        case .paused: return p.totalBytes > 0 ? "已暂停，进度 \(Int(p.fraction * 100))%" : "已暂停"
         case .failed(let message): return message
         case .active:
             switch p.phase {
-            case .preparing: return "Preparing download…"
-            case .verifying: return "Checking installed files… \(Int(p.fraction * 100))%"
+            case .preparing: return "正在准备下载…"
+            case .verifying: return "正在校验已安装的文件… \(Int(p.fraction * 100))%"
             case .finishing: return "Finishing…"
             case .downloading:
-                var parts = ["\(Int(p.fraction * 100))%", "\(epicBytes(p.doneBytes)) of \(epicBytes(p.totalBytes))"]
+                var parts = ["\(Int(p.fraction * 100))%", "\(epicBytes(p.doneBytes)) / \(epicBytes(p.totalBytes))"]
                 if p.bytesPerSecond > 0 {
                     parts.append("\(epicBytes(UInt64(p.bytesPerSecond)))/s")
                     let left = Double(p.totalBytes - min(p.doneBytes, p.totalBytes)) / p.bytesPerSecond
-                    if left.isFinite, left > 60 { parts.append("about \(Int(left / 60) + 1) min left") }
+                    if left.isFinite, left > 60 { parts.append("约剩 \(Int(left / 60) + 1) 分钟") }
                 }
                 return parts.joined(separator: " · ")
             }
@@ -360,7 +360,7 @@ struct EpicGameSheet: View {
                     }
                     Section {
                         if let freeSpace { LabeledContent("Free space on this device", value: ByteCountFormatter.string(fromByteCount: freeSpace, countStyle: .file)) }
-                        Text("Games download directly from Epic with your account into C:\\Program Files\\Epic Games. On iOS 26 and later the download continues in the background, with its progress shown by iOS. On earlier iOS, keep Madeira open while it downloads: in the background iOS allows only a short time, then the download pauses and continues when you return. A download also pauses while a game is running.")
+                        Text("游戏会用你的账户直接从 Epic 下载到 C:\\Program Files\\Epic Games。在 iOS 26 及更高版本上，下载会在后台继续，进度由 iOS 显示。在更早的 iOS 上，下载时请保持 Madeira 在前台：iOS 只允许在后台运行很短时间，之后下载会暂停，回到 App 后继续。游戏运行时下载也会暂停。")
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                 } else {
@@ -373,7 +373,7 @@ struct EpicGameSheet: View {
             .task(id: epic.downloads[appName]?.state) {
                 freeSpace = EpicDownloader.freeSpace(at: URL.documentsDirectory)
             }
-            .confirmationDialog(epic.installed[appName] == nil ? "Cancel this download? Downloaded files are deleted." : "Stop this download?",
+            .confirmationDialog(epic.installed[appName] == nil ? "Cancel this download? Downloaded files are deleted." : "停止这个下载？",
                                 isPresented: $confirmCancel, titleVisibility: .visible) {
                 Button("Cancel download", role: .destructive) { epic.cancel(appName) }
                 Button("Keep downloading", role: .cancel) {}
@@ -385,9 +385,9 @@ struct EpicGameSheet: View {
         if let download = epic.downloads[appName] {
             switch download.state {
             case .active, .queued:
-                Button { epic.pause(appName) } label: { steamActionLabel("Pause", symbol: "pause.fill") }.buttonStyle(.bordered)
+                Button { epic.pause(appName) } label: { steamActionLabel("暂停", symbol: "pause.fill") }.buttonStyle(.bordered)
             case .paused:
-                Button { epic.install(appName) } label: { steamActionLabel("Resume", symbol: "arrow.down.circle.fill") }.buttonStyle(.borderedProminent)
+                Button { epic.install(appName) } label: { steamActionLabel("继续", symbol: "arrow.down.circle.fill") }.buttonStyle(.borderedProminent)
             case .failed:
                 Button { epic.install(appName) } label: { steamActionLabel("Try again", symbol: "arrow.clockwise") }.buttonStyle(.borderedProminent)
             }
@@ -400,7 +400,7 @@ struct EpicGameSheet: View {
             }.buttonStyle(.borderedProminent)
         } else if item.owned != nil {
             Button { epic.install(appName) } label: {
-                steamActionLabel(epic.hasPartialDownload(appName) ? "Resume download" : "Install", symbol: "arrow.down.circle.fill")
+                steamActionLabel(epic.hasPartialDownload(appName) ? "Resume download" : "安装", symbol: "arrow.down.circle.fill")
             }.buttonStyle(.borderedProminent).disabled(!epic.signedIn)
         }
     }
@@ -465,7 +465,7 @@ struct EpicEntrySection: View {
         } footer: {
             Text("The game starts its own program in Wine. At every start Madeira asks Epic for a one-use sign-in code and passes it to the game, as Epic's launcher does, so the game signs in to Epic with your account. There is no Epic launcher in Madeira.")
         }
-        .confirmationDialog("Uninstall \(entry.title)? Its downloaded files are deleted from this device. Saves stored elsewhere are kept.",
+        .confirmationDialog("卸载 \(entry.title)？已下载的文件将从本设备删除，存放在其他位置的存档会保留。",
                             isPresented: $confirmUninstall, titleVisibility: .visible) {
             Button("Uninstall", role: .destructive) {
                 epic.uninstall(app)
@@ -485,7 +485,7 @@ struct EpicSettingsSection: View {
     var body: some View {
         Section {
             if epic.signedIn {
-                LabeledContent("Signed in as", value: epic.accountName ?? "Epic Games account")
+                LabeledContent("Signed in as", value: epic.accountName ?? "Epic Games 账户")
                 EpicCloudSettingRows()
                 Button("Sign out of Epic Games", role: .destructive) { confirmSignOut = true }
             } else {
@@ -522,7 +522,7 @@ struct EpicSignInView: View {
             Group {
                 if epic.signedIn {
                     Form {
-                        LabeledContent("Signed in as", value: epic.accountName ?? "Epic Games account")
+                        LabeledContent("Signed in as", value: epic.accountName ?? "Epic Games 账户")
                         Button("Sign out", role: .destructive) { epic.signOut() }
                     }
                 } else {
@@ -554,7 +554,7 @@ struct EpicSignInView: View {
                 Button("Sign in") { submit(pasted) }
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text("Open the login page in Safari and sign in. Epic then shows a short text with \"authorizationCode\". Copy the whole text, or only the code, and paste it here.")
+                Text("在 Safari 中打开登录页面并登录。Epic 随后会显示一段包含「authorizationCode」的短文本。复制整段文本或只复制其中的代码，粘贴到这里。")
             }
             .alert("Epic Games", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })) {
                 Button("OK", role: .cancel) { failure = nil; reload += 1 }
@@ -566,7 +566,7 @@ struct EpicSignInView: View {
         guard !busy else { return }
         guard let code = EpicAPI.authorizationCode(in: text) else {
             failure = EpicAPI.correctiveAction(in: text).map(EpicAPI.correctiveMessage)
-                ?? "This is not an Epic sign-in code. Copy the text Epic shows after you sign in."
+                ?? "这不是 Epic 登录代码。请复制登录后 Epic 显示的文本。"
             return
         }
         busy = true

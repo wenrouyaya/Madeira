@@ -73,7 +73,7 @@ struct EAGamesSection: View {
         let collapsible = SteamGamesSection.collapsible
         VStack(alignment: .leading, spacing: 14) {
             LibrarySectionHeader(title: "EA app", count: mine.count, collapsed: collapsible ? $hidden : nil) {
-                if ea.refreshing { ProgressView().accessibilityLabel("Refreshing EA library") }
+                if ea.refreshing { ProgressView().accessibilityLabel("正在刷新 EA 游戏库") }
             }
             if !(hidden && collapsible) {
                 if !ea.signedIn {
@@ -82,8 +82,8 @@ struct EAGamesSection: View {
                 if !mine.isEmpty {
                     LibraryCells(items: mine, layout: layout, width: width) { item, list, dense in cell(item, list: list, dense: dense) }
                 } else if ea.signedIn && !ea.refreshing && others.isEmpty && search.isEmpty {
-                    Text(ea.libraryUpdated == nil ? "Pull down to load your EA library."
-                         : "No PC games were found in this EA account.").foregroundStyle(.secondary)
+                    Text(ea.libraryUpdated == nil ? "下拉以加载你的 EA 游戏库。"
+                         : "此 EA 账户中没有找到 PC 游戏。").foregroundStyle(.secondary)
                 }
                 if ea.signedIn && !others.isEmpty {
                     Button {
@@ -97,7 +97,7 @@ struct EAGamesSection: View {
                                 .rotationEffect(.degrees(showUninstalled ? 90 : 0)).foregroundStyle(.secondary)
                         }.contentShape(Rectangle()).frame(minHeight: 44)
                     }.buttonStyle(.plain)
-                        .accessibilityValue(showUninstalled ? "Shown" : "Hidden")
+                        .accessibilityValue(showUninstalled ? "已显示" : "已隐藏")
                     if showUninstalled {
                         LibraryCells(items: others, layout: layout, width: width) { item, list, dense in cell(item, list: list, dense: dense) }
                     }
@@ -159,8 +159,8 @@ struct EASignInCard: View {
             HStack(spacing: 14) {
                 Image(systemName: "person.crop.circle.badge.plus").font(.system(size: 30)).foregroundStyle(.tint)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Sign in to EA").font(.headline)
-                    Text("See your EA app games here and install them without the EA app.")
+                    Text("登录 EA").font(.headline)
+                    Text("在这里查看你的 EA app 游戏，无需 EA app 即可安装。")
                         .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.leading)
                 }
                 Spacer(minLength: 0)
@@ -242,18 +242,18 @@ struct EAGameCell: View {
         if let download {
             badge(state(download))
         } else if item.installed != nil, let entry {
-            LibraryBadges(entry: entry, note: ea.updateAvailable(item.id) ? "Update" : nil).foregroundStyle(.secondary)
+            LibraryBadges(entry: entry, note: ea.updateAvailable(item.id) ? "可更新" : nil).foregroundStyle(.secondary)
         } else if item.installed == nil {
-            badge(item.owned?.downloadable == false ? "Not downloadable" : "Not installed")
+            badge(item.owned?.downloadable == false ? "无法下载" : "Not installed")
         }
     }
 
     private func state(_ download: EALibrary.Download) -> String {
         switch download.state {
-        case .queued: return "Waiting"
-        case .active: return download.progress.phase == .verifying ? "Checking files" : "Downloading \(Int(download.progress.fraction * 100))%"
-        case .paused: return "Paused"
-        case .failed: return "Download failed"
+        case .queued: return "等待中"
+        case .active: return download.progress.phase == .verifying ? "正在检查文件" : "正在下载 \(Int(download.progress.fraction * 100))%"
+        case .paused: return "已暂停"
+        case .failed: return "下载失败"
         }
     }
 
@@ -302,20 +302,20 @@ struct EADownloadStatus: View {
     private var caption: String {
         let p = download.progress
         switch download.state {
-        case .queued: return "Waiting for the other EA download to finish…"
-        case .paused: return p.totalBytes > 0 ? "Paused at \(Int(p.fraction * 100))%" : "Paused"
+        case .queued: return "正在等待另一个 EA 下载完成…"
+        case .paused: return p.totalBytes > 0 ? "已暂停，进度 \(Int(p.fraction * 100))%" : "已暂停"
         case .failed(let message): return message
         case .active:
             switch p.phase {
-            case .preparing: return p.step.map { $0 + "…" } ?? "Preparing download…"
-            case .verifying: return "Checking installed files… \(Int(p.fraction * 100))%"
+            case .preparing: return p.step.map { $0 + "…" } ?? "正在准备下载…"
+            case .verifying: return "正在检查已安装的文件… \(Int(p.fraction * 100))%"
             case .finishing: return "Finishing…"
             case .downloading:
-                var parts = ["\(Int(p.fraction * 100))%", "\(eaBytes(p.doneBytes)) of \(eaBytes(p.totalBytes))"]
+                var parts = ["\(Int(p.fraction * 100))%", "\(eaBytes(p.doneBytes)) / \(eaBytes(p.totalBytes))"]
                 if p.bytesPerSecond > 0 {
                     parts.append("\(eaBytes(UInt64(p.bytesPerSecond)))/s")
                     let left = Double(p.totalBytes - min(p.doneBytes, p.totalBytes)) / p.bytesPerSecond
-                    if left.isFinite, left > 60 { parts.append("about \(Int(left / 60) + 1) min left") }
+                    if left.isFinite, left > 60 { parts.append("约剩 \(Int(left / 60) + 1) 分钟") }
                 }
                 return parts.joined(separator: " · ")
             }
@@ -362,8 +362,8 @@ struct EAGameSheet: View {
                         if item.installed == nil {
                             switch ea.sizes[offerID] {
                             case .known(let download, let install):
-                                if download > 0 { LabeledContent("Download size", value: "About " + ByteCountFormatter.string(fromByteCount: download, countStyle: .file)) }
-                                if install > 0 { LabeledContent("Size on this device", value: "About " + ByteCountFormatter.string(fromByteCount: install, countStyle: .file)) }
+                                if download > 0 { LabeledContent("Download size", value: "约 " + ByteCountFormatter.string(fromByteCount: download, countStyle: .file)) }
+                                if install > 0 { LabeledContent("Size on this device", value: "约 " + ByteCountFormatter.string(fromByteCount: install, countStyle: .file)) }
                             case .unavailable(let reason):
                                 Text(reason).font(.caption).foregroundStyle(.secondary)
                             case nil:
@@ -371,12 +371,12 @@ struct EAGameSheet: View {
                             }
                         }
                         if let freeSpace { LabeledContent("Free space on this device", value: ByteCountFormatter.string(fromByteCount: freeSpace, countStyle: .file)) }
-                        Text("Games download directly from EA with your account into C:\\Program Files\\EA Games. Keep Madeira open while it downloads: in the background iOS allows only a short time, then the download pauses and continues when you return. A download also pauses while a game is running. Games with EA's anti-cheat (Battlefield 2042 and later, EA SPORTS FC) cannot run in Madeira.")
+                        Text("游戏将使用你的账户直接从 EA 下载到 C:\\Program Files\\EA Games。下载时请保持 Madeira 处于打开状态：iOS 只允许在后台运行很短时间，之后下载会暂停，回到 App 时再继续。游戏运行期间下载也会暂停。带有 EA 反作弊的游戏（Battlefield 2042 及之后的作品、EA SPORTS FC）无法在 Madeira 中运行。")
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                 } else {
                     ContentUnavailableView("Game unavailable", systemImage: "questionmark.square.dashed",
-                                           description: Text("Refresh your EA library and try again."))
+                                           description: Text("请刷新你的 EA 游戏库后重试。"))
                 }
             }
             .navigationTitle("EA app").navigationBarTitleDisplayMode(.inline)
@@ -385,7 +385,7 @@ struct EAGameSheet: View {
                 freeSpace = EADownloader.freeSpace(at: URL.documentsDirectory)
             }
             .task(id: offerID) { await ea.loadSize(offerID) }
-            .confirmationDialog(ea.installed[offerID] == nil ? "Cancel this download? Downloaded files are deleted." : "Stop this download?",
+            .confirmationDialog(ea.installed[offerID] == nil ? "Cancel this download? Downloaded files are deleted." : "要停止此下载吗？",
                                 isPresented: $confirmCancel, titleVisibility: .visible) {
                 Button("Cancel download", role: .destructive) { ea.cancel(offerID) }
                 Button("Keep downloading", role: .cancel) {}
@@ -397,9 +397,9 @@ struct EAGameSheet: View {
         if let download = ea.downloads[offerID] {
             switch download.state {
             case .active, .queued:
-                Button { ea.pause(offerID) } label: { steamActionLabel("Pause", symbol: "pause.fill") }.buttonStyle(.bordered)
+                Button { ea.pause(offerID) } label: { steamActionLabel("暂停", symbol: "pause.fill") }.buttonStyle(.bordered)
             case .paused:
-                Button { ea.install(offerID) } label: { steamActionLabel("Resume", symbol: "arrow.down.circle.fill") }.buttonStyle(.borderedProminent)
+                Button { ea.install(offerID) } label: { steamActionLabel("继续", symbol: "arrow.down.circle.fill") }.buttonStyle(.borderedProminent)
             case .failed:
                 Button { ea.install(offerID) } label: { steamActionLabel("Try again", symbol: "arrow.clockwise") }.buttonStyle(.borderedProminent)
             }
@@ -412,7 +412,7 @@ struct EAGameSheet: View {
             }.buttonStyle(.borderedProminent)
         } else if let owned = item.owned {
             Button { ea.install(offerID) } label: {
-                steamActionLabel(ea.hasPartialDownload(offerID) ? "Resume download" : "Install", symbol: "arrow.down.circle.fill")
+                steamActionLabel(ea.hasPartialDownload(offerID) ? "Resume download" : "安装", symbol: "arrow.down.circle.fill")
             }.buttonStyle(.borderedProminent).disabled(!ea.signedIn || !owned.downloadable)
         }
     }
@@ -434,7 +434,7 @@ struct EAEntrySection: View {
         let download = ea.downloads[id]
         Section {
             if !ea.signedIn {
-                Text("Sign in to EA in Settings › EA app to play or update this game. An EA game needs the sign-in to start.")
+                Text("请在「设置 › EA app」中登录 EA，才能玩或更新此游戏。EA 游戏需要登录才能启动。")
                     .font(.caption).foregroundStyle(.secondary)
             }
             if let download {
@@ -450,24 +450,24 @@ struct EAEntrySection: View {
             if download == nil, record != nil {
                 Button { ea.repair(id) } label: { Label("Repair installed files", systemImage: "arrow.triangle.2.circlepath") }
                     .disabled(!ea.signedIn)
-                Text("Checks every installed file against EA's current build and downloads what is missing or changed.")
+                Text("将每个已安装的文件与 EA 当前版本进行比对，并下载缺失或已更改的内容。")
                     .font(.caption).foregroundStyle(.secondary)
             }
             if let record {
                 LabeledContent("Version", value: record.version.isEmpty ? record.buildID : record.version)
-                if !record.contentID.isEmpty { LabeledContent("Content ID", value: record.contentID) }
+                if !record.contentID.isEmpty { LabeledContent("内容 ID", value: record.contentID) }
             }
-            LabeledContent("Offer ID", value: id)
+            LabeledContent("商品 ID", value: id)
             if record != nil, download == nil {
                 Button("Uninstall", role: .destructive) { confirmUninstall = true }
             }
         } header: {
             Text("EA app")
         } footer: {
-            Text("Madeira starts the game the way the EA app would: it fetches the game's licence for your account, and stands in for the EA app's local service while the game runs. There is no EA app in Madeira, so friends, the overlay and cloud saves are not available.")
+            Text("Madeira 会像 EA app 一样启动游戏：为你的账户获取游戏许可证，并在游戏运行期间代替 EA app 的本地服务。Madeira 中没有 EA app，因此好友、游戏内覆盖界面和云存档均不可用。")
         }
         .task(id: id) { await ea.checkForUpdate(id) }
-        .confirmationDialog("Uninstall \(entry.title)? Its downloaded files are deleted from this device. Saves stored elsewhere are kept.",
+        .confirmationDialog("要卸载 \(entry.title) 吗？其下载的文件将从本设备删除，存放在其他位置的存档会保留。",
                             isPresented: $confirmUninstall, titleVisibility: .visible) {
             Button("Uninstall", role: .destructive) {
                 ea.uninstall(id)
@@ -487,18 +487,18 @@ struct EASettingsSection: View {
     var body: some View {
         Section {
             if ea.signedIn {
-                LabeledContent("Signed in as", value: ea.accountName ?? "EA account")
-                Button("Sign out of EA", role: .destructive) { confirmSignOut = true }
+                LabeledContent("Signed in as", value: ea.accountName ?? "EA 账户")
+                Button("退出 EA 登录", role: .destructive) { confirmSignOut = true }
             } else {
-                Button { open(.eaSignIn) } label: { Label("Sign in to EA", systemImage: "person.crop.circle.badge.plus") }
+                Button { open(.eaSignIn) } label: { Label("登录 EA", systemImage: "person.crop.circle.badge.plus") }
             }
         } header: {
             Text("EA app")
         } footer: {
-            Text("Madeira keeps an EA sign-in token in this device's Keychain, for this device only. Signing out removes it; installed games stay, but need the sign-in to start.")
+            Text("Madeira 会在本设备的钥匙串中保存一个 EA 登录令牌，仅限本设备使用。退出登录会将其删除；已安装的游戏会保留，但需要登录才能启动。")
         }
         .onAppear { ea.start() }
-        .confirmationDialog("Sign out of EA?", isPresented: $confirmSignOut, titleVisibility: .visible) {
+        .confirmationDialog("要退出 EA 登录吗？", isPresented: $confirmSignOut, titleVisibility: .visible) {
             Button("Sign out", role: .destructive) { ea.signOut() }
         }
     }
@@ -524,7 +524,7 @@ struct EASignInView: View {
             Group {
                 if ea.signedIn {
                     Form {
-                        LabeledContent("Signed in as", value: ea.accountName ?? "EA account")
+                        LabeledContent("Signed in as", value: ea.accountName ?? "EA 账户")
                         Button("Sign out", role: .destructive) { ea.signOut() }
                     }
                 } else {
@@ -555,7 +555,7 @@ struct EASignInView: View {
                 Button("Sign in") { submit(pasted) }
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text("If the page shows an address that ends in login_successful.html with a code, copy that whole address and paste it here.")
+                Text("如果页面显示一个以 login_successful.html 结尾并带有验证码的地址，请复制完整地址并粘贴到这里。")
             }
             .alert("EA app", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })) {
                 Button("OK", role: .cancel) { failure = nil; reload += 1 }
@@ -566,7 +566,7 @@ struct EASignInView: View {
     private func submit(_ text: String) {
         guard !busy else { return }
         guard let code = EAAPI.authorizationCode(in: text) else {
-            failure = "This is not an EA sign-in address. Copy the address of the page EA opens after you sign in."
+            failure = "这不是 EA 登录地址。请复制你登录 EA 后打开的页面地址。"
             return
         }
         busy = true

@@ -93,10 +93,10 @@ enum SteamWorkshopRequests {
         var id: String { rawValue }
         var label: String {
             switch self {
-            case .trend: return "Popular this week"
-            case .subscribed: return "Most subscribed"
-            case .recent: return "Most recent"
-            case .search: return "Search"
+            case .trend: return "本周热门"
+            case .subscribed: return "订阅最多"
+            case .recent: return "最新"
+            case .search: return "搜索"
             }
         }
         /// EPublishedFileQueryType.

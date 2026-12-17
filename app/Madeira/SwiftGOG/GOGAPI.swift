@@ -31,14 +31,14 @@ enum GOGAPIError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .signedOut: return "Sign in to GOG to continue."
+        case .signedOut: return "请登录 GOG 以继续。"
         case .http(let status):
-            if status == 401 || status == 403 { return "GOG refused the request (HTTP \(status)). Sign in again in Settings › GOG." }
-            return "GOG's server answered with HTTP \(status). Try again later."
-        case .invalid(let what): return "GOG sent an unexpected answer (\(what))."
-        case .noWindowsBuild: return "GOG has no Windows build of this game for Madeira to download."
-        case .legacyBuild: return "This game only has an older kind of GOG build (generation 1), which Madeira cannot download yet."
-        case .noPlayTask: return "The game's files downloaded, but they do not say which program starts the game (goggame-<id>.info). Add the game with + and choose its .exe."
+            if status == 401 || status == 403 { return "GOG 拒绝了请求（HTTP \(status)）。请在「设置 › GOG」中重新登录。" }
+            return "GOG 服务器返回了 HTTP \(status)。请稍后再试。"
+        case .invalid(let what): return "GOG 返回了意外的响应（\(what)）。"
+        case .noWindowsBuild: return "GOG 没有此游戏可供 Madeira 下载的 Windows 版本。"
+        case .legacyBuild: return "此游戏只有较旧的 GOG 版本（第 1 代），Madeira 暂时无法下载。"
+        case .noPlayTask: return "游戏文件已下载，但其中没有说明由哪个程序启动游戏（goggame-<id>.info）。请用 + 添加游戏并选择它的 .exe。"
         }
     }
 

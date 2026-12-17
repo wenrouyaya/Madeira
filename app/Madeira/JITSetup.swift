@@ -98,7 +98,7 @@ enum JITPairingFileStore {
         guard status == errSecSuccess else {
             throw NSError(domain: "MadeiraJIT", code: 12,
                           userInfo: [NSLocalizedDescriptionKey:
-                            "The pairing file could not be saved in the Keychain (\(status)). Unlock this device and try again."])
+                            "无法将配对文件存入钥匙串（\(status)）。请解锁此设备后重试。"])
         }
         UserDefaults.standard.set(source.rawValue, forKey: sourceKey)
     }
@@ -170,7 +170,7 @@ final class JITCoordinator: ObservableObject {
             case .vpn:
                 return L("Madeira couldn't reach this device. Connect LocalDevVPN, then try again.")
             case .pairing:
-                return "This device closed the connection, which usually means it no longer accepts Madeira's pairing. Pair again, and check that LocalDevVPN is connected."
+                return "此设备关闭了连接，通常说明它已不再接受 Madeira 的配对。请重新配对，并确认 LocalDevVPN 已连接。"
             }
         }
     }
@@ -259,10 +259,10 @@ final class JITCoordinator: ObservableObject {
                                        vpnWasUp ? 1 : 0, probe.detail))
             self?.loopbackAnswered = probe.reachable
             guard let self, !probe.reachable, JITNetworkShortcut.shared.enabled else { proceed(false); return }
-            status = "Running the \(JITNetworkShortcut.name) shortcut…"
+            status = "正在运行「\(JITNetworkShortcut.name)」快捷指令…"
             JITNetworkShortcut.shared.start { [weak self] outcome in
                 if case .failed(let why) = outcome {
-                    stopped("Your \(JITNetworkShortcut.name) shortcut stopped: \(why) Check its steps in Shortcuts, then try again.")
+                    stopped("你的「\(JITNetworkShortcut.name)」快捷指令已停止：\(why) 请在“快捷指令”中检查其步骤，然后重试。")
                     return
                 }
                 // LocalDevVPN's Connect returns before its tunnel routes (about 5 s
@@ -286,12 +286,12 @@ final class JITCoordinator: ObservableObject {
     func connectWithShortcut() {
         busy = true
         error = nil
-        status = "Running the \(JITNetworkShortcut.name) shortcut…"
+        status = "正在运行「\(JITNetworkShortcut.name)」快捷指令…"
         JITNetworkShortcut.shared.start { [weak self] outcome in
             if case .failed(let why) = outcome {
                 self?.busy = false
                 self?.status = nil
-                self?.error = "The \(JITNetworkShortcut.name) shortcut did not run: \(why)."
+                self?.error = "「\(JITNetworkShortcut.name)」快捷指令未能运行：\(why)。"
                 return
             }
             LoopbackProbe.waitUntilReachable(within: 15) { [weak self] probe in
@@ -523,7 +523,7 @@ enum LocalDevVPN {
             }
         }
         if JITNetworkShortcut.shared.enabled {
-            Button("Connect with \(JITNetworkShortcut.name)") {
+            Button("通过「\(JITNetworkShortcut.name)」连接") {
                 dismiss()
                 if let retry { retry() } else { JITCoordinator.shared.connectWithShortcut() }
             }
@@ -566,17 +566,17 @@ struct JITSettingsSection: View {
                     LogStore.shared.log("[jit-shortcut] add: iCloud link")
                     UIApplication.shared.open(JITShortcutFile.iCloudLink)
                 } label: {
-                    Label("Add the \(JITNetworkShortcut.name) shortcut", systemImage: "plus.square.on.square")
+                    Label("添加「\(JITNetworkShortcut.name)」快捷指令", systemImage: "plus.square.on.square")
                 }
                 ShareLink(item: url) {
                     Label("No internet connection? Add local copy", systemImage: "square.and.arrow.up")
                 }
             }
-            Toggle("\(JITNetworkShortcut.name) shortcut", isOn: $shortcut.enabled)
+            Toggle("「\(JITNetworkShortcut.name)」快捷指令", isOn: $shortcut.enabled)
         } header: {
             Text("JIT")
         } footer: {
-            Text("When LocalDevVPN can't reach this device, Enable JIT runs your \(JITNetworkShortcut.name) shortcut: it turns Cellular Data off when there's no Wi-Fi and connects LocalDevVPN, then puts both back once the game has started. Each run opens Shortcuts for a moment.")
+            Text("当 LocalDevVPN 无法连接到此设备时，「启用 JIT」会运行你的「\(JITNetworkShortcut.name)」快捷指令：在没有 Wi-Fi 时关闭蜂窝数据并连接 LocalDevVPN，游戏启动后再将两者恢复原状。每次运行都会短暂打开“快捷指令”。")
         }
     }
 }
@@ -611,7 +611,7 @@ struct JITSetupView: View {
                     LabeledContent("StikDebug",
                                    value: StikJITHelper.isAvailable ? L("Installed") : L("Not detected"))
                     LabeledContent("Built-in helper",
-                                   value: MadeiraBuiltInJIT.isAvailable ? "Available" : "Unavailable")
+                                   value: MadeiraBuiltInJIT.isAvailable ? "可用" : "不可用")
                 } header: {
                     Text("JIT method")
                 } footer: {
@@ -636,8 +636,8 @@ struct JITSetupView: View {
                         Text("Built-in StikJIT")
                     } footer: {
                         Text(OnDevicePairing.isSupported
-                             ? "Pair in Madeira or import a pairing file made on a computer, connect LocalDevVPN, then check setup. The pairing file is kept in this device's Keychain."
-                             : "Import this device's pairing file, connect LocalDevVPN, then check setup. The pairing file is kept in this device's Keychain. Pairing in Madeira needs iOS 27 or later.")
+                             ? "在 Madeira 中配对，或导入在电脑上生成的配对文件，连接 LocalDevVPN，然后检查设置状态。配对文件保存在此设备的钥匙串中。"
+                             : "导入此设备的配对文件，连接 LocalDevVPN，然后检查设置状态。配对文件保存在此设备的钥匙串中。在 Madeira 中配对需要 iOS 27 或更高版本。")
                     }
 
                     Section {

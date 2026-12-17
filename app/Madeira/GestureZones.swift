@@ -347,9 +347,9 @@ private struct GestureZoneEditBox: View {
 
     private var caption: String {
         switch zone.kind {
-        case .stick: return "Stick: " + GestureZonePanel.name(zone.stick)
-        case .look:  return "Look"
-        case .swipe: return "Swipe: " + zone.directions.title
+        case .stick: return "摇杆：" + GestureZonePanel.name(zone.stick)
+        case .look:  return "视角"
+        case .swipe: return "滑动：" + zone.directions.title
         }
     }
 }
@@ -372,7 +372,7 @@ struct GestureZonePanel: View {
         switch a {
         case .pad(let n): return PadBindings.displayName(n)
         case .joystickWASD: return "WASD"
-        case .joystickArrows: return "Arrows"
+        case .joystickArrows: return "方向键"
         case .none: return "None"
         default: return a.label
         }
@@ -402,7 +402,7 @@ struct GestureZonePanel: View {
             }.pickerStyle(.segmented)
             switch zone.kind {
             case .stick:
-                row("Output", menu(binding(\.stick), Self.stickChoices))
+                row("输出", menu(binding(\.stick), Self.stickChoices))
             case .look:
                 EmptyView()
             case .swipe:
@@ -412,12 +412,12 @@ struct GestureZonePanel: View {
                 ForEach(directionsShown, id: \.self) { d in
                     row(d.capitalized, menu(swipeBinding(d), Self.pressChoices))
                 }
-                row("Tap", menu(binding(\.tap), Self.pressChoices))
+                row("轻点", menu(binding(\.tap), Self.pressChoices))
             }
             LayerButtons { mv in if let i { mv.apply(&z.zones, i) } }
             Text("Zones always sit under buttons.").font(.caption).foregroundStyle(.white.opacity(0.6))
             HStack {
-                Text(zone.kind == .swipe ? "Swipe length" : "Sensitivity").font(.subheadline)
+                Text(zone.kind == .swipe ? "滑动距离" : "Sensitivity").font(.subheadline)
                 Slider(value: binding(\.sensitivity), in: 0.25...3)
             }
         }
@@ -483,8 +483,8 @@ enum LayerMove: CaseIterable {
     }
     var label: String {
         switch self {
-        case .front: "Bring to front"; case .forward: "Bring forward"
-        case .backward: "Send backward"; case .back: "Send to back"
+        case .front: "移到最前"; case .forward: "前移一层"
+        case .backward: "后移一层"; case .back: "移到最后"
         }
     }
     func apply<T>(_ a: inout [T], _ i: Int) {

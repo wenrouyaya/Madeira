@@ -356,7 +356,7 @@ private struct AchievementBannerView: View {
             HStack(spacing: 12) {
                 AchievementIcon(achievement: achievement, appID: appID).frame(width: 44, height: 44)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Achievement unlocked").font(.caption).foregroundStyle(.secondary)
+                    Text("已解锁成就").font(.caption).foregroundStyle(.secondary)
                     Text(verbatim: achievement.name).font(.headline).lineLimit(1)
                     if !achievement.detail.isEmpty {
                         Text(verbatim: achievement.detail).font(.caption).foregroundStyle(.secondary).lineLimit(2)
@@ -410,7 +410,7 @@ struct SteamAchievementsSection: View {
             let unlocked = game.achievements.filter { $0.unlocked != nil }
             Section {
                 ProgressView(value: Double(unlocked.count), total: Double(max(game.achievements.count, 1))) {
-                    Text("\(unlocked.count) of \(game.achievements.count) unlocked")
+                    Text("已解锁 \(unlocked.count)/\(game.achievements.count)")
                 }
             }
             Section {
@@ -420,8 +420,8 @@ struct SteamAchievementsSection: View {
                         AchievementIcon(achievement: a, appID: appID).frame(width: 40, height: 40)
                         VStack(alignment: .leading, spacing: 2) {
                             if a.unlocked == nil && a.hidden {
-                                Text("Hidden achievement")
-                                Text("Keep playing to reveal it.").font(.caption).foregroundStyle(.secondary)
+                                Text("隐藏成就")
+                                Text("继续游玩即可揭晓。").font(.caption).foregroundStyle(.secondary)
                             } else {
                                 Text(verbatim: a.name)
                                 if !a.detail.isEmpty { Text(verbatim: a.detail).font(.caption).foregroundStyle(.secondary) }
@@ -435,13 +435,13 @@ struct SteamAchievementsSection: View {
                     .opacity(a.unlocked == nil ? 0.6 : 1)
                 }
             } footer: {
-                Text("As Steam saved them on this device the last time the game ran through Madeira Dock. A banner shows each new one while you play.")
+                Text("这是游戏上次通过 Madeira Dock 运行时 Steam 保存在本设备上的记录。游玩时每解锁一个新成就都会显示横幅。")
             }
         } else {
             Section {
-                Text("No achievements on this device yet.")
+                Text("此设备上还没有成就记录。")
             } footer: {
-                Text("Play the game once through Madeira Dock: Steam then keeps its achievements here, and a banner shows each one you unlock.")
+                Text("通过 Madeira Dock 运行一次游戏后，Steam 会在这里保存它的成就，每解锁一个都会显示横幅。")
             }
         }
     }

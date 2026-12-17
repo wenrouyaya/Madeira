@@ -296,7 +296,7 @@ struct LibraryGridPageModel: Equatable {
                 add(.fixed(.cloudNotice("Steam Cloud: \(names.joined(separator: ", ")) \(names.count == 1 ? "has" : "have") saves that differ from this device's. Open the game's details to choose which to keep.")))
             }
             if let waiting = account.cloudWaitingFor {
-                add(.fixed(.syncing("Syncing \(model.games.first { $0.id == waiting }?.name ?? "the game")'s Steam Cloud saves, then starting it…")))
+                add(.fixed(.syncing("正在同步 \(model.games.first { $0.id == waiting }?.name ?? "the game")的 Steam Cloud 存档，完成后启动…")))
             }
             if inputs.hideInstalled && collapsible {
             } else if !groups.downloading.isEmpty || !installed.isEmpty {
@@ -304,8 +304,8 @@ struct LibraryGridPageModel: Equatable {
                 for item in cards { steam[item.id] = item }
                 add(.grid(id: "steam.installed", cards: cards.map { .steam($0.id) }))
             } else if signedIn && !account.refreshing && groups.notInstalled.isEmpty && inputs.search.isEmpty {
-                add(.fixed(.note(id: "steam", text: account.libraryUpdated == nil ? "Pull down to load your Steam library."
-                                 : "No Windows games were found in this Steam library.")))
+                add(.fixed(.note(id: "steam", text: account.libraryUpdated == nil ? "下拉以载入你的 Steam 游戏库。"
+                                 : "此 Steam 游戏库中没有找到 Windows 游戏。")))
             }
         }
         if part != .installed && signedIn && !groups.notInstalled.isEmpty {
@@ -628,7 +628,7 @@ private struct LibraryGridHeader: View {
 
     var body: some View {
         LibrarySectionHeader(title: title, count: count, collapsed: binding) {
-            if collapse == "installed", steam.refreshing { ProgressView().accessibilityLabel("Refreshing Steam library") }
+            if collapse == "installed", steam.refreshing { ProgressView().accessibilityLabel("正在刷新 Steam 游戏库") }
         }
     }
 
@@ -660,6 +660,6 @@ private struct LibraryGridNotInstalledToggle: View {
                     .rotationEffect(.degrees(showUninstalled ? 90 : 0)).foregroundStyle(.secondary)
             }.contentShape(Rectangle()).frame(minHeight: 44)
         }.buttonStyle(.plain)
-            .accessibilityValue(showUninstalled ? "Shown" : "Hidden")
+            .accessibilityValue(showUninstalled ? "显示" : "隐藏")
     }
 }

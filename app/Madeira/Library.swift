@@ -740,18 +740,18 @@ struct LibraryEntry: Codable, Identifiable {
               (0...4).contains(fpsMode), !arguments.contains("\0"), !windowsPath.contains("\0"),
               !launchArguments.contains("\0"), !launchWindowsPath.contains("\0"),
               launchWindowsPath.utf8.count < 1024, (steamWorkingWindowsPath?.utf8.count ?? 0) < 512 else {
-            throw LibraryError.message("The saved launch profile contains invalid display or argument values.")
+            throw LibraryError.message("保存的启动配置包含无效的显示或参数值。")
         }
         guard LaunchArgumentText.valid(launchArguments) else {
-            throw LibraryError.message("Use balanced double quotes, no control characters, and at most 64 launch arguments in 4 KB.")
+            throw LibraryError.message("请使用成对的双引号，不要包含控制字符，启动参数最多 64 个且总长不超过 4 KB。")
         }
         // build/madeira_cfg.h reads at most 64 KB of a file.
         guard (config?.utf8.count ?? 0) < 60_000, config?.contains("\0") != true else {
-            throw LibraryError.message("This game's config is too long.")
+            throw LibraryError.message("此游戏的配置过长。")
         }
         // ml1163: the launch options.
         guard launchMode == nil || launchMode == "desktop" || launchMode == "direct" else {
-            throw LibraryError.message("The saved launch profile contains an invalid launch mode.")
+            throw LibraryError.message("保存的启动配置包含无效的启动模式。")
         }
         if usesLaunchOptions, let chosen = workingDirectory?.trimmingCharacters(in: .whitespaces), !chosen.isEmpty {
             // WineProcessBridge maps MADEIRA_WORKDIR onto drive_c (C:\ only), and the
@@ -761,7 +761,7 @@ struct LibraryEntry: Codable, Identifiable {
             guard !chosen.contains("\""), !chosen.contains("\0"), chosen.utf8.count < 500,
                   let url = Self.hostURL(ofWindowsPath: chosen),
                   FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder), isFolder.boolValue else {
-                throw LibraryError.message("The working folder must be an existing folder on drive C:, such as C:\\Games\\Some Game.")
+                throw LibraryError.message("工作文件夹必须是 C 盘上已存在的文件夹，例如 C:\\Games\\Some Game。")
             }
         }
         // validate() is the last step of a launch that can refuse it
@@ -773,7 +773,7 @@ struct LibraryEntry: Codable, Identifiable {
                 try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
                 try script.write(to: url, atomically: true, encoding: .utf8)
             } catch {
-                throw LibraryError.message("Could not write \(servicesScriptPath): \(error.localizedDescription)")
+                throw LibraryError.message("无法写入 \(servicesScriptPath)：\(error.localizedDescription)")
             }
         }
     }
@@ -1062,8 +1062,8 @@ final class LibraryModel: ObservableObject {
         var status: UInt32 = 0
         guard wine_crash_exit_status(&status) != 0 else { return nil }
         LogStore.shared.log("[exit-report] status=0x\(String(status, radix: 16))")
-        let kind = status == 0xC0000005 ? " (memory access violation)" : status == 0xC0000017 ? " (out of memory)" : ""
-        return "The game stopped with Windows error 0x\(String(status, radix: 16, uppercase: true))\(kind). Export the diagnostic log to report it."
+        let kind = status == 0xC0000005 ? "（内存访问冲突）" : status == 0xC0000017 ? "（内存不足）" : ""
+        return "游戏因 Windows 错误 0x\(String(status, radix: 16, uppercase: true))\(kind) 而停止。请导出诊断日志以报告此问题。"
     }
     /// A game in a Madeira Dock session asked Steam to start another game (steam://run/<App ID>;
     /// ntdll refused steam.exe and reported it, WineProcessBridge.m): the next app run starts that
@@ -1078,7 +1078,7 @@ final class LibraryModel: ObservableObject {
         LogStore.shared.log("[dock-steam-run] the game asked Steam to start app \(id)\(name == nil ? ", which is not installed" : "")")
         guard let name else { return nil }
         NextSteamApp.set(id)
-        return "The game asked to start \(name). Madeira runs one game per app session: close Madeira and open it again, and \(name) starts by itself."
+        return "游戏请求启动 \(name)。Madeira 每次运行只能启动一个游戏：请关闭 Madeira 后重新打开，\(name) 会自动启动。"
     }
     private var readOnly = false
     private var metadataInFlight = Set<UUID>()
@@ -1100,11 +1100,11 @@ final class LibraryModel: ObservableObject {
         if FileManager.default.fileExists(atPath: file.path) {
             do {
                 let doc = try JSONDecoder().decode(Document.self, from: Data(contentsOf: file))
-                guard doc.version == 1 else { throw LibraryError.message("This library uses a newer format.") }
+                guard doc.version == 1 else { throw LibraryError.message("此资料库使用了更新的格式。") }
                 entries = doc.entries
             } catch {
                 readOnly = true
-                self.error = "Library could not be opened. The original file was preserved. " + error.localizedDescription
+                self.error = "无法打开资料库，原文件已保留。" + error.localizedDescription
             }
         }
         resetPhoneResolution()
@@ -1153,7 +1153,7 @@ final class LibraryModel: ObservableObject {
     }
 
     func save(_ entry: LibraryEntry, metadata: Bool = false) {
-        guard !readOnly else { error = "The library file could not be read. Preserve or repair it before making changes."; return }
+        guard !readOnly else { error = "无法读取资料库文件。请先保留或修复该文件，再进行更改。"; return }
         var next = entries
         var entry = entry
         // madeira-bcd: a game seen for the first time gets Madeira's recommended settings
@@ -1383,11 +1383,11 @@ final class LibraryModel: ObservableObject {
                 try LibraryFileWriter.encode(next, to: file)
                 entries = next
                 return true
-            } catch { self.error = "Could not save the library: " + error.localizedDescription; return false }
+            } catch { self.error = "无法保存资料库：" + error.localizedDescription; return false }
         }
         if wait {
             do { try LibraryFileWriter.shared.writeNow(next, to: file) } catch {
-                self.error = "Could not save the library: " + error.localizedDescription; return false
+                self.error = "无法保存资料库：" + error.localizedDescription; return false
             }
             record(metadata == nil ? .edit : .metadata, metadata ?? [])
             entries = next
@@ -1396,7 +1396,7 @@ final class LibraryModel: ObservableObject {
         record(metadata == nil ? .edit : .metadata, metadata ?? [])
         entries = next
         LibraryFileWriter.shared.write(next, to: file) { [weak self] error in
-            self?.error = "Could not save the library: " + error.localizedDescription
+            self?.error = "无法保存资料库：" + error.localizedDescription
         }
         return true
     }
@@ -2348,7 +2348,7 @@ enum SteamCatalog {
         var request = URLRequest(url: url.url!); request.timeoutInterval = 15
         let (data, response) = try await URLSession.shared.data(for: request)
         guard let http = response as? HTTPURLResponse, http.statusCode == 200, data.count < 2_000_000 else {
-            throw LibraryError.message("Steam search is unavailable. You can still edit the title and artwork manually.")
+            throw LibraryError.message("Steam 搜索不可用。你仍可手动编辑标题和封面图。")
         }
         struct Results: Decodable { var items: [SteamMatch] }
         return Array(try JSONDecoder().decode(Results.self, from: data).items.prefix(30))
@@ -2861,7 +2861,7 @@ struct LibraryBadges: View {
     /// read from the program before it ran and were often wrong.
     static func formatTexts(_ entry: LibraryEntry, note: String?) -> [String] {
         var texts: [String] = []
-        if entry.isBatch { texts.append("Batch") }   // ml1163
+        if entry.isBatch { texts.append("批处理") }   // ml1163
         if let note { texts.append(note) }
         return texts
     }
@@ -2893,7 +2893,7 @@ struct LibraryStatus: View {
                 }
             }
             if !memory {
-                Text("Memory+ requires the Increased Memory Limit entitlement in this signed copy of Madeira. Enabling JIT does not grant it. Check that your signing tool enables this capability for Madeira, then sign and install the updated app without deleting your existing installation.")
+                Text("Memory+ 需要这份已签名的 Madeira 带有「Increased Memory Limit」（提高内存限制）权限。启用 JIT 并不会授予该权限。请确认你的签名工具为 Madeira 启用了此功能，然后签名并安装更新后的 App，不要删除现有安装。")
                     .font(.footnote).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -2935,7 +2935,7 @@ struct LibrarySectionHeader<Trailing: View>: View {
                     }.contentShape(Rectangle()).frame(minHeight: 44)
                 }.buttonStyle(.plain)
                     .accessibilityAddTraits(.isHeader)
-                    .accessibilityValue(collapsed.wrappedValue ? "Collapsed" : "Expanded")
+                    .accessibilityValue(collapsed.wrappedValue ? "已折叠" : "已展开")
                 Spacer()
                 trailing
             }
@@ -2963,9 +2963,9 @@ enum LibraryStoreTab: String, CaseIterable, Identifiable {
     /// Short, so every segment fits across a phone.
     var title: String {
         switch self {
-        case .all: return L("All")
+        case .all: return L("全部")
         case .steam: return "Steam"
-        case .other: return L("Other")
+        case .other: return L("其他")
         case .gog: return "GOG"
         case .itch: return "itch.io"
         case .epic: return "Epic"
@@ -3009,7 +3009,7 @@ struct LibraryStoreTabBar: View {
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            Picker("Store", selection: picked) {
+            Picker("商店", selection: picked) {
                 ForEach(tabs) { Text($0.title).tag($0) }
             }
             .pickerStyle(.segmented)
@@ -3031,7 +3031,7 @@ struct LibraryStoreTabBar: View {
                 }
             }
         }
-        .accessibilityLabel("Store")
+        .accessibilityLabel("商店")
     }
 }
 
@@ -3387,7 +3387,7 @@ struct LibraryView: View {
                 .tabItem { Image(systemName: "square.grid.2x2.fill").accessibilityLabel("Library") }
                 .tag(0)
             settingsTab
-                .tabItem { Image(systemName: "gearshape.fill").accessibilityLabel("Settings") }
+                .tabItem { Image(systemName: "gearshape.fill").accessibilityLabel("设置") }
                 .tag(1)
         }
         // The system search field (Liquid Glass on iOS 26) in the title's place, left
@@ -3773,7 +3773,7 @@ struct LibraryView: View {
                 }.buttonStyle(.plain)
                     .animation(UIAccessibility.isReduceMotionEnabled ? nil : .easeInOut(duration: 0.4), value: liquidMetal.on)
                     .id(LibraryEntry.bigPictureID)
-                    .accessibilityHint("Steam's gamepad interface in the Wine desktop")
+                    .accessibilityHint("Wine 桌面中的 Steam 手柄界面")
             }
 #endif
         }
@@ -4017,7 +4017,7 @@ struct LibraryDetail: View {
     /// "None", or how many keys this game's own config sets.
     static func configSummary(_ config: String?) -> String {
         let count = MadeiraConfig.parse(config ?? "").count
-        return count == 0 ? "None" : count == 1 ? "1 setting" : "\(count) settings"
+        return count == 0 ? "None" : count == 1 ? "1 项设置" : "\(count) 项设置"
     }
     private func start() {
         guard !leaving else { return }
@@ -4049,10 +4049,10 @@ struct LibraryDetail: View {
                 error = "This game's download has not finished. Resume it and wait for it to complete before playing."; return
             }
             if EALibrary.shared.installed[offer] == nil {
-                error = "This EA game is no longer installed. Install it again from the EA app section."; return
+                error = "此 EA 游戏已不再安装。请在 EA app 部分重新安装。"; return
             }
             if !EALibrary.shared.signedIn {
-                error = "Sign in to EA in Settings › EA app first. An EA game needs the sign-in to get its licence and start."; return
+                error = "请先在 设置 › EA app 中登录 EA。EA 游戏需要登录才能获取许可证并启动。"; return
             }
         }
         // An Epic game starts once its files are complete (EpicLibrary).
@@ -4101,17 +4101,17 @@ struct LibraryDetail: View {
         var title: String {
             switch self {
             case .display: return "Display"
-            case .controls: return "Controls"
+            case .controls: return "控制"
             case .launch: return "Launch"
-            case .compatibility: return "Compatibility"
+            case .compatibility: return "兼容性"
             case .steam: return "Steam"
             case .cloud: return "Steam Cloud"
             case .workshop: return "Steam Workshop"
             case .gog: return "GOG"
             case .itch: return "itch.io"
-            case .achievements: return "Achievements"
+            case .achievements: return "成就"
             case .library: return "Library details"
-            case .iniFiles: return "Settings files"
+            case .iniFiles: return "设置文件"
             case .advanced: return "Advanced"
             }
         }
@@ -4163,7 +4163,7 @@ struct LibraryDetail: View {
         case .advanced: return Self.configSummary(bcd.configText)   // madeira-bcd: the game's own config file
         case .iniFiles:
             let count = GameIniFiles.files(entry.windowsPath).count
-            return count == 0 ? nil : count == 1 ? "1 file" : "\(count) files"
+            return count == 0 ? nil : count == 1 ? "1 个文件" : "\(count) 个文件"
         default: return nil
         }
     }
@@ -4290,7 +4290,7 @@ struct LibraryDetail: View {
                 }))
             } header: { Text("Launch") } footer: {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("The working folder is a C:\\ path. Services are for launchers that need them.")
+                    Text("工作文件夹是 C:\\ 路径。服务仅用于需要它们的启动器。")
                     if !entry.runsInDesktop && (entry.isBatch || entry.startServices == true) {
                         // Wine stops with its first process (the ml1163 open risk).
                         Text("A batch file that exits closes the game. Start it in the Wine desktop.")
@@ -4343,7 +4343,7 @@ struct LibraryDetail: View {
             if entry.anisotropyLimit != nil {
                 Picker("D3D9 anisotropic filtering", selection: Binding(get: { entry.anisotropyLimit ?? 0 }, set: { entry.anisotropyLimit = $0 == 0 ? nil : $0 })) {
                     Text("Application default").tag(0)
-                    ForEach([1, 2, 4, 8], id: \.self) { Text("Up to \($0)×").tag($0) }
+                    ForEach([1, 2, 4, 8], id: \.self) { Text("最高 \($0)×").tag($0) }
                 }
             }
             // GPUCards.swift: a chosen card replaces the two NVIDIA switches below.
@@ -4351,14 +4351,14 @@ struct LibraryDetail: View {
                 Text("Automatic").tag("")
                 ForEach(GPUCards.all, id: \.id) { Text($0.title).tag($0.id) }
             } label: {
-                compatLabel("Graphics card the game sees", "For games that refuse this GPU or only run on cards they know")
+                compatLabel("游戏识别到的显卡", "适用于拒绝此 GPU 或只能在已知显卡上运行的游戏")
             }
             Group {
                 Toggle(isOn: Binding(get: { bcd.nvidia }, set: { on in bcd.nvidia = on; LibraryPrefs.setNvidia(on, for: entry.windowsPath) })) {
-                    compatLabel("Report an NVIDIA GPU", "For \"no graphics card\" errors")
+                    compatLabel("报告为 NVIDIA GPU", "适用于出现「找不到显卡」错误的游戏")
                 }
                 Toggle(isOn: Binding(get: { bcd.olderNvidia }, set: { on in bcd.olderNvidia = on; LibraryPrefs.setOlderNvidia(on, for: entry.windowsPath) })) {
-                    compatLabel("Older NVIDIA card (Direct3D 9)", "For older games that crash with this GPU, like Fallout 3 and New Vegas")
+                    compatLabel("旧款 NVIDIA 显卡（Direct3D 9）", "适用于在此 GPU 上崩溃的老游戏，例如《辐射 3》和《辐射：新维加斯》")
                 }
             }
             .disabled(GPUCards.card(bcd.gpuCard) != nil)
@@ -4480,7 +4480,7 @@ struct LibraryDetail: View {
                             if let appID = entry.steamAppID, let summary = SteamOwnedLibrary.shared.playtime[appID]?.summary {
                                 Text(summary).font(.subheadline).foregroundStyle(.secondary)
                             } else if let played = entry.lastPlayed {
-                                Text("Last played \(played.formatted(.relative(presentation: .named)))").font(.subheadline).foregroundStyle(.secondary)
+                                Text("上次游玩：\(played.formatted(.relative(presentation: .named)))").font(.subheadline).foregroundStyle(.secondary)
                             }
                             // A game Valve's client starts (Madeira Dock): can it start without a connection?
                             if DockOffline.enabled, let appID = entry.steamAppID, !entry.startsSteamGameDirectly {
@@ -4542,11 +4542,11 @@ struct LibraryDetail: View {
                 }
                 // madeira-bcd: always last, for every entry, the Desktop too (GameRecommendationsApply.swift).
                 Section {
-                    Button("Share Setup", systemImage: "square.and.arrow.up") { model.save(entry); shareSetup = true }
-                    Button("Apply Shared Setup", systemImage: "square.and.arrow.down") { askSetupSource = true }
-                        .confirmationDialog("Apply a shared setup", isPresented: $askSetupSource, titleVisibility: .visible) {
-                            Button("Choose a File") { importSetup = true }
-                            Button("Paste from Clipboard") { readSetup { try GameSetup(text: UIPasteboard.general.string ?? "") } }
+                    Button("分享配置", systemImage: "square.and.arrow.up") { model.save(entry); shareSetup = true }
+                    Button("应用分享的配置", systemImage: "square.and.arrow.down") { askSetupSource = true }
+                        .confirmationDialog("应用分享的配置", isPresented: $askSetupSource, titleVisibility: .visible) {
+                            Button("选择文件") { importSetup = true }
+                            Button("从剪贴板粘贴") { readSetup { try GameSetup(text: UIPasteboard.general.string ?? "") } }
                         }
                     Button("Copy Settings", systemImage: "doc.on.doc") {
                         let configText = entry.config ?? ""
@@ -4594,11 +4594,11 @@ struct LibraryDetail: View {
                     model.save(entry)
                     reloadBCD()
                 } catch {
-                    setupError = "This setup could not be applied: \(error.localizedDescription)"
+                    setupError = "无法应用此配置：\(error.localizedDescription)"
                 }
             }
         }
-        .alert("Shared setup", isPresented: Binding(get: { setupError != nil }, set: { if !$0 { setupError = nil } })) {
+        .alert("分享的配置", isPresented: Binding(get: { setupError != nil }, set: { if !$0 { setupError = nil } })) {
             Button("OK", role: .cancel) {}
         } message: { Text(setupError ?? "") }
         .sheet(isPresented: $findCover) { SteamSearchView(query: entry.title) { match in entry.steamID = match.id; entry.title = match.name; entry.coverFile = nil } }
@@ -4722,11 +4722,11 @@ struct ControllerBindsPage: View {
     var controls: [TouchControl] = []
 
     private static let groups: [(String, [String])] = [
-        ("Sticks", ["LS", "RS"]),
-        ("Face", ["A", "B", "X", "Y"]),
-        ("Bumpers & triggers", ["LB", "RB", "LT", "RT"]),
+        ("摇杆", ["LS", "RS"]),
+        ("动作键", ["A", "B", "X", "Y"]),
+        ("肩键与扳机", ["LB", "RB", "LT", "RT"]),
         ("D-pad", ["D↑", "D↓", "D←", "D→"]),
-        ("System", ["Menu", "View", "L3", "R3"]),
+        ("系统", ["Menu", "View", "L3", "R3"]),
     ]
 
     var body: some View {
@@ -4771,18 +4771,18 @@ struct ControllerBindsPage: View {
         return LabeledContent(PadBindings.displayName(name)) {
             Menu {
                 if name == "LS" || name == "RS" {
-                    pick(name, name == "RS" ? "Mouse" : "Nothing", .none)
+                    pick(name, name == "RS" ? "Mouse" : "无", .none)
                     pick(name, "WASD", .joystickWASD)
-                    pick(name, "Arrow keys", .joystickArrows)
+                    pick(name, "方向键", .joystickArrows)
                 } else {
-                    pick(name, "Left click", .mouseLeft)
-                    pick(name, "Right click", .mouseRight)
+                    pick(name, "鼠标左键", .mouseLeft)
+                    pick(name, "鼠标右键", .mouseRight)
                     Menu("Letters") { ForEach(0x41...0x5A, id: \.self) { vk in pick(name, String(UnicodeScalar(UInt8(vk))), .key(Int32(vk))) } }
                     Menu("Numbers") { ForEach(0x30...0x39, id: \.self) { vk in pick(name, String(UnicodeScalar(UInt8(vk))), .key(Int32(vk))) } }
                     Menu("Function keys") { ForEach(0...11, id: \.self) { i in pick(name, "F\(i + 1)", .key(Int32(0x70 + i))) } }
                     Menu("Modifiers & editing") {
                         pick(name, "Escape", .key(0x1B)); pick(name, "Tab", .key(0x09)); pick(name, "Shift", .key(0x10))
-                        pick(name, "Ctrl", .key(0x11)); pick(name, "Alt", .key(0x12)); pick(name, "Space", .key(0x20))
+                        pick(name, "Ctrl", .key(0x11)); pick(name, "Alt", .key(0x12)); pick(name, "空格", .key(0x20))
                         pick(name, "Enter", .key(0x0D)); pick(name, "Backspace", .key(0x08)); pick(name, "Caps Lock", .key(0x14))
                     }
                     Menu("Navigation") {
@@ -4796,12 +4796,12 @@ struct ControllerBindsPage: View {
                         pick(name, ".", .key(0xBE)); pick(name, "/", .key(0xBF)); pick(name, "`", .key(0xC0))
                     }
                     Menu("Numpad") {
-                        ForEach(0...9, id: \.self) { i in pick(name, "Numpad \(i)", .key(Int32(0x60 + i))) }
-                        pick(name, "Numpad *", .key(0x6A)); pick(name, "Numpad +", .key(0x6B)); pick(name, "Numpad −", .key(0x6D))
-                        pick(name, "Numpad .", .key(0x6E)); pick(name, "Numpad /", .key(0x6F))
+                        ForEach(0...9, id: \.self) { i in pick(name, "小键盘 \(i)", .key(Int32(0x60 + i))) }
+                        pick(name, "小键盘 *", .key(0x6A)); pick(name, "小键盘 +", .key(0x6B)); pick(name, "小键盘 −", .key(0x6D))
+                        pick(name, "小键盘 .", .key(0x6E)); pick(name, "小键盘 /", .key(0x6F))
                     }
-                    pick(name, "Show keyboard", .keyboardToggle)
-                    pick(name, "Nothing", .none)
+                    pick(name, "显示键盘", .keyboardToggle)
+                    pick(name, "无", .none)
                 }
                 if changed {
                     Divider()
@@ -4829,19 +4829,19 @@ struct ControllerBindsPage: View {
     /// Row text for an action, in the words the menu uses.
     static func describe(_ action: ControlAction, input: String) -> String {
         switch action {
-        case .none:            return input == "RS" ? "Mouse" : "Nothing"
-        case .mouseLeft:       return "Left click"
-        case .mouseRight:      return "Right click"
+        case .none:            return input == "RS" ? "Mouse" : "无"
+        case .mouseLeft:       return "鼠标左键"
+        case .mouseRight:      return "鼠标右键"
         case .joystickWASD:    return "WASD"
-        case .joystickArrows:  return "Arrow keys"
-        case .keyboardToggle:  return "Show keyboard"
+        case .joystickArrows:  return "方向键"
+        case .keyboardToggle:  return "显示键盘"
         case .pad(let n):      return n
         case .key(let vk):     return keyName(vk)
         }
     }
     static func keyName(_ vk: Int32) -> String {
         switch vk {
-        case 0x20: return "Space"
+        case 0x20: return "空格"
         case 0x0D: return "Enter"
         case 0x09: return "Tab"
         case 0x1B: return "Escape"
@@ -4857,12 +4857,12 @@ struct ControllerBindsPage: View {
         case 0x21: return "Page Up"
         case 0x22: return "Page Down"
         case 0x70...0x7B: return "F\(vk - 0x6F)"
-        case 0x60...0x69: return "Numpad \(vk - 0x60)"
-        case 0x6A: return "Numpad *"
-        case 0x6B: return "Numpad +"
-        case 0x6D: return "Numpad −"
-        case 0x6E: return "Numpad ."
-        case 0x6F: return "Numpad /"
+        case 0x60...0x69: return "小键盘 \(vk - 0x60)"
+        case 0x6A: return "小键盘 *"
+        case 0x6B: return "小键盘 +"
+        case 0x6D: return "小键盘 −"
+        case 0x6E: return "小键盘 ."
+        case 0x6F: return "小键盘 /"
         default:   return ControlAction.keyLabel(vk)
         }
     }
@@ -4910,11 +4910,11 @@ struct DockOfflineMark: View {
     static func explanation(_ mark: DockOffline.Mark) -> String {
         switch mark {
         case .ready(let saved):
-            return "Steam signed in online on this device on \(saved.formatted(date: .abbreviated, time: .omitted)) and can now sign this account in without a connection. With no internet, Madeira asks Steam to start the game offline; Steam checks its saved sign-in and its saved list of your licenses each time. Its offline sign-in expires after a while, so start a game online now and then. A game that needs its own servers still needs them."
+            return "Steam 已于 \(saved.formatted(date: .abbreviated, time: .omitted)) 在此设备上在线登录，现在无需联网也能登录此账户。没有网络时，Madeira 会让 Steam 以离线方式启动游戏；Steam 每次都会核对已保存的登录信息和你的许可证列表。离线登录一段时间后会过期，所以请不时在线启动一次游戏。需要自家服务器的游戏仍然离不开服务器。"
         case .needsFirstStart:
-            return "Steam can sign this account in offline, but it prepares this game's program for your account the first time it starts, and that needs a connection. Start this game once while you are online."
+            return "Steam 可以离线登录此账户，但此游戏首次启动时，Steam 需要为你的账户准备游戏程序，这一步需要联网。请在联网状态下启动一次此游戏。"
         case .needsOnline:
-            return "Steam has not saved an offline sign-in on this device yet. Start any Steam game once while you are online; after that, installed games can start without a connection."
+            return "Steam 尚未在此设备上保存离线登录。请在联网时启动任意一款 Steam 游戏一次；之后，已安装的游戏无需联网即可启动。"
         }
     }
 }
@@ -5100,7 +5100,7 @@ struct MemoryHostTestRow: View {
                 DispatchQueue.main.async { running = false }
             })
         } label: {
-            Label(running ? "Testing extension memory…" : "Test extension memory", systemImage: "memorychip")
+            Label(running ? "正在测试扩展内存…" : "测试扩展内存", systemImage: "memorychip")
         }
         .disabled(running)
         if !last.isEmpty {
@@ -5137,7 +5137,7 @@ struct RuntimeMemorySyncSettings: View {
     @State private var coverage = Self.currentCoverage()
     @State private var wow64 = MadeiraConfig.get("swap-wow64") ?? ""
     static let wow64Choices: [(String, String)] = [
-        ("", "Donor RAM only"), ("1", "Donor RAM, then the swap file"), ("2", "Never tiered (RAM only)"),
+        ("", "仅使用捐赠内存"), ("1", "先用捐赠内存，再用交换文件"), ("2", "不分层（仅使用 RAM）"),
     ]
     @State private var engine = SyncEngine.current
     @State private var eco = MadeiraConfig.bool("eco", default: false)
@@ -5187,12 +5187,12 @@ struct RuntimeMemorySyncSettings: View {
                 if !Self.coverageChoices.contains(where: { $0.0 == coverage }) { Text(coverage).tag(coverage) }
             }
             .disabled(swapMB == 0)
-            mbPicker("Donor pool", key: "donor-pool-mb", value: $donorPoolMB, choices: Self.donorPoolChoices,
+            mbPicker("捐赠内存池", key: "donor-pool-mb", value: $donorPoolMB, choices: Self.donorPoolChoices,
                      zero: "Off", label: Self.gb)
                 .disabled(swapMB == 0)
             // ml2021: a 32-bit program's memory takes donor RAM but never the swap file unless asked
             // (madeira.cfg swap-wow64, virtual_ios.c ios_swap_wow64_policy).
-            Picker("32-bit programs", selection: Binding(get: { wow64 }, set: { choice in
+            Picker("32 位程序", selection: Binding(get: { wow64 }, set: { choice in
                 wow64 = choice; changed = true
                 MadeiraConfig.set("swap-wow64", choice.isEmpty ? nil : choice)
                 LogStore.shared.log("[runtime-settings] swap-wow64=\(choice.isEmpty ? "donor" : choice)")
@@ -5214,7 +5214,7 @@ struct RuntimeMemorySyncSettings: View {
                 LogStore.shared.log("[runtime-settings] eco=\(on ? 1 : 0)")
             }))
             Button { open(.allSettings) } label: {
-                Label("All settings (\(ConfigCatalog.generated.count - Self.featuredKeys.count) more)", systemImage: "slider.horizontal.3")
+                Label("全部设置（另有 \(ConfigCatalog.generated.count - Self.featuredKeys.count) 项）", systemImage: "slider.horizontal.3")
             }
             MemoryHostTestRow()
         } header: { Text("Memory & sync") } footer: {
@@ -5222,7 +5222,7 @@ struct RuntimeMemorySyncSettings: View {
                 Text("JIT pool is the memory reserved at launch for translated x86 code (256 to 1152 MB; below 512 MB, large games can run out of room for it).")
                 Text("Video memory is how much graphics memory games are told they have. Automatic sizes it from the memory free at launch. Too high can get Madeira closed for using too much memory; too low makes games keep reloading textures.")
                 Text("Swap tier moves game data to a file on this device's storage when memory runs short, up to the chosen size, at some speed cost. Coverage decides which allocations it moves: large ones only (8 MB and up, the default), every allocation of 1 MB and up, or those plus allocations that overflow the game's address range. Broad backs every new reservation of 4 MB and up (madeira.cfg swap-min-mb moves the floor) as it is made, so the small commits games make inside it are covered too, and the swap tier size limits the storage it uses. Wider coverage saves more memory but can slow a game down.")
-                Text("Donor pool gives the swap tier RAM that does not count against Madeira's memory limit: memory donated by Madeira's helper extension, which creates it, hands it over and exits, used before the swap file while the phone has memory to spare. It stops taking more when iOS reports memory pressure. Experimental; needs the swap tier on.")
+                Text("捐赠内存池为交换层提供不计入 Madeira 内存上限的 RAM：这些内存由 Madeira 的辅助扩展捐赠——它创建内存、移交后即退出；在手机内存充裕时，会优先于交换文件使用。当 iOS 报告内存压力时，将停止继续获取。实验性功能，需要开启交换层。")
                 Text("Sync engine: Fastsync (the default) handles events and semaphores in-process; its per-game options are in each game's details. Madsync is the older in-process engine. Wine standard sync uses neither. Only one engine runs at a time.")
                 Text("Eco mode starts every game with its threads at a low priority, which saves power but makes games run slower. Off by default. It is meant for loading screens: Eco mode in the in-game menu turns it on and off while a game runs.")
                 if changed { Text("Restart Madeira (close it from the app switcher) for these changes to apply.").foregroundStyle(.orange) }
@@ -5284,7 +5284,7 @@ struct GraphicsSettings: View {
         ("", L("DXMT (default)")), ("native", L("DXMT native frontend (32-bit)")), ("wined3d", L("Wine wined3d on OpenGL (Zink)")),
     ]
     static let d3d11Choices: [(String, String)] = [("", L("DXMT (default)")), ("dxvk", L("DXVK on Vulkan (experimental)"))]
-    static let d3d12Choices: [(String, String)] = [("", L("madeira-d3d12 (default)")), ("vkd3d", "vkd3d-proton on Vulkan")]
+    static let d3d12Choices: [(String, String)] = [("", L("madeira-d3d12 (default)")), ("vkd3d", "vkd3d-proton（基于 Vulkan）")]
     static let vulkanChoices: [(String, String)] = [("", L("Automatic")), ("moltenvk", "MoltenVK"), ("kosmickrisp", "KosmicKrisp")]
 
     static func bundled(_ path: String) -> Bool {
@@ -5335,7 +5335,7 @@ struct GraphicsSettings: View {
 
     /// A menu picker over `choices`; a stored value that is not one of them stays selectable as itself.
     private func choicePicker(_ title: String, key: String, value: Binding<String>, choices: [(String, String)],
-                              other: (String) -> String = { "Other (\($0))" }) -> some View {
+                              other: (String) -> String = { "其他（\($0)）" }) -> some View {
         Picker(title, selection: Binding(get: { value.wrappedValue }, set: { choice in
             value.wrappedValue = choice
             write(key, choice.isEmpty ? nil : choice)
@@ -5399,7 +5399,7 @@ struct GraphicsSettings: View {
             note(d3d11Note)
             if !Self.hasDxvk { note(L("DXVK is not in this build."), warning: d3d11 == "dxvk") }
             if d3d11 == "dxvk" && !d3d12.isEmpty && d3d12 != "vkd3d" {
-                note("Direct3D 12 is set to \(d3d12); with DXVK only vkd3d-proton can show Direct3D 12 games.", warning: true)
+                note("Direct3D 12 当前设为 \(d3d12)；使用 DXVK 时，只有 vkd3d-proton 能显示 Direct3D 12 游戏。", warning: true)
             }
 
             choicePicker(L("Direct3D 12"), key: "d3d12", value: $d3d12,
@@ -5464,32 +5464,32 @@ struct OverlayStyleSettings: View {
     @AppStorage(OverlayStyle.graphSecondsKey) private var graphSeconds = 4.0
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Overlay style").font(.subheadline.weight(.semibold)).padding(.top, 4)
-            Picker("Layout", selection: $layout) {
+            Text("浮层样式").font(.subheadline.weight(.semibold)).padding(.top, 4)
+            Picker("布局", selection: $layout) {
                 ForEach(OverlayStyle.layouts, id: \.id) { Text($0.name).tag($0.id) }
             }.pickerStyle(.segmented)
             LabeledContent("Size") { Slider(value: $scale, in: 0.6...1.8, step: 0.05) }
             LabeledContent("Opacity") { Slider(value: $opacity, in: 0.3...1) }
-            LabeledContent("Background") {
-                Picker("Background", selection: $background) {
+            LabeledContent("背景") {
+                Picker("背景", selection: $background) {
                     ForEach(OverlayStyle.backgrounds, id: \.id) { Text($0.name).tag($0.id) }
                 }.pickerStyle(.segmented).frame(maxWidth: 220)
             }
-            Toggle("Labels", isOn: $labels)
-            Toggle("Colour by frame rate", isOn: $colours)
-            LabeledContent("Updates") {
-                Picker("Updates", selection: $refresh) {
+            Toggle("标签", isOn: $labels)
+            Toggle("按帧率着色", isOn: $colours)
+            LabeledContent("更新频率") {
+                Picker("更新频率", selection: $refresh) {
                     Text("0.5 s").tag(0.5); Text("1 s").tag(1.0); Text("2 s").tag(2.0)
                 }.pickerStyle(.segmented).frame(maxWidth: 220)
             }
-            LabeledContent("Graph span") {
-                Picker("Graph span", selection: $graphSeconds) {
+            LabeledContent("曲线图时长") {
+                Picker("曲线图时长", selection: $graphSeconds) {
                     Text("2 s").tag(2.0); Text("4 s").tag(4.0); Text("8 s").tag(8.0)
                 }.pickerStyle(.segmented).frame(maxWidth: 220)
             }
-            Text("1% lows: the frame rate of the slowest 1% of frames in the last ten seconds; 1% highs, the fastest. The graph shows each frame's time, newest on the right; a stall is a plateau as long as the stall.")
+            Text("1% 低帧：过去十秒内最慢的 1% 帧的帧率；1% 高帧则是最快的 1%。曲线图显示每一帧的耗时，最新的在右侧；卡顿会显示为一段与卡顿时长等长的平台。")
                 .font(.caption).foregroundStyle(.secondary)
-            Button("Reset overlay style") {
+            Button("重置浮层样式") {
                 layout = "grid"; scale = 1; background = "glass"; opacity = 1; labels = true; colours = false; refresh = 1; graphSeconds = 4
             }.font(.subheadline)
         }.font(.subheadline)
@@ -5957,8 +5957,8 @@ struct LibraryHUD: View {
                 LabeledContent("Opacity") { Slider(value: $model.opacity, in: 0.15...1) }
                 LabeledContent("Size") { Slider(value: $controls.sizeScale, in: 0.5...2) }
                 // Glass or an opaque disc (TouchControlStyle); the same choice as Settings › Appearance.
-                LabeledContent("Button style") {
-                    Picker("Button style", selection: $controlStyle) {
+                LabeledContent("按钮样式") {
+                    Picker("按钮样式", selection: $controlStyle) {
                         ForEach(TouchControlStyle.styles, id: \.id) { Text($0.name).tag($0.id) }
                     }.pickerStyle(.segmented).frame(maxWidth: 220)
                 }
@@ -6097,8 +6097,8 @@ enum OverlayStyle {
     static let labelsKey = "madeiraOverlayLabels", coloursKey = "madeiraOverlayColours"
     static let refreshKey = "madeiraOverlayRefresh", graphSecondsKey = "madeiraOverlayGraphSeconds"
     /// "grid": up to five cells a row (as first made); "row": one long row; "column": one figure a line.
-    static let layouts: [(id: String, name: String)] = [("grid", "Grid"), ("row", "One row"), ("column", "Column")]
-    static let backgrounds: [(id: String, name: String)] = [("glass", "Glass"), ("dark", "Dark"), ("clear", "None")]
+    static let layouts: [(id: String, name: String)] = [("grid", "网格"), ("row", "单行"), ("column", "单列")]
+    static let backgrounds: [(id: String, name: String)] = [("glass", "玻璃"), ("dark", "深色"), ("clear", "None")]
     /// The figures the overlay can show, in the order of the menu's switches.
     static let fields = ["FPS", "Frame time", "1% lows", "0.1% lows", "Frame graph", "CPU", "GPU", "RAM", "JIT memory", "Swap & donor", "Battery", "Thermal"]
 }
@@ -6295,10 +6295,10 @@ struct LibraryMetrics: View {
         if model.overlayFields.contains("Thermal") {
             let (word, dot): (String, Color) = {
                 switch thermal {
-                case .nominal: return ("Cool", .green)
-                case .fair: return ("Warm", .yellow)
-                case .serious: return ("Hot", .orange)
-                case .critical: return ("Critical", .red)
+                case .nominal: return ("正常", .green)
+                case .fair: return ("温热", .yellow)
+                case .serious: return ("过热", .orange)
+                case .critical: return ("严重", .red)
                 @unknown default: return ("–", .gray)
                 }
             }()
@@ -6446,11 +6446,11 @@ struct LibraryMetrics: View {
         if model.overlayFields.contains("FPS") { result.append(String(format: "%.0f FPS", fps)) }
         if model.overlayFields.contains("Frame time") { result.append(frameMs.map { String(format: "%.1f ms", $0) } ?? "— ms") }
         if model.overlayFields.contains("1% lows") {
-            result.append(onePercent.map { String(format: "1%% low %.0f, 1%% high %.0f FPS", $0.low, $0.high) } ?? "1% lows —")
+            result.append(onePercent.map { String(format: "1%% 低帧 %.0f，1%% 高帧 %.0f FPS", $0.low, $0.high) } ?? "1% 低帧 —")
         }
-        if model.overlayFields.contains("0.1% lows") { result.append(pointOneLow.map { String(format: "0.1%% low %.0f FPS", $0) } ?? "0.1% low —") }
+        if model.overlayFields.contains("0.1% lows") { result.append(pointOneLow.map { String(format: "0.1%% 低帧 %.0f FPS", $0) } ?? "0.1% 低帧 —") }
         if model.overlayFields.contains("CPU") {
-            result.append(cpu.map { String(format: "CPU %.0f%% (top %.0f%%)", $0.total, $0.top) } ?? "CPU —")
+            result.append(cpu.map { String(format: "CPU %.0f%%（峰值 %.0f%%）", $0.total, $0.top) } ?? "CPU —")
         }
         if model.overlayFields.contains("GPU") {
             if gpu < 0 { result.append("GPU —") }
@@ -6464,18 +6464,18 @@ struct LibraryMetrics: View {
             // RAM above is the app's own footprint; donated memory is billed to the
             // extension's ledger, so it is shown beside it rather than added to it.
             if donorPoolMB > 0 {
-                result.append(donorGuarded > 0 ? "Donated \(donatedMB)/\(donorPoolMB) MB (\(donorGuarded) guarded)"
-                                               : "Donated \(donatedMB)/\(donorPoolMB) MB")
+                result.append(donorGuarded > 0 ? "已捐赠 \(donatedMB)/\(donorPoolMB) MB（\(donorGuarded) 受保护）"
+                                               : "已捐赠 \(donatedMB)/\(donorPoolMB) MB")
             }
-            result.append("Swap \(swapFileMB) MB")
+            result.append("交换 \(swapFileMB) MB")
         }
         if model.overlayFields.contains("Battery"), battery >= 0 { result.append("\(battery)%") }
         if model.overlayFields.contains("Thermal") {
             switch thermal {
-            case .nominal: result.append("Cool")
-            case .fair: result.append("Warm")
-            case .serious: result.append("Hot")
-            case .critical: result.append("Critical")
+            case .nominal: result.append("正常")
+            case .fair: result.append("温热")
+            case .serious: result.append("过热")
+            case .critical: result.append("严重")
             @unknown default: break
             }
         }
@@ -6595,7 +6595,7 @@ final class LibraryKeyInput: UIView, UIKeyInput {
         let scroll = UIScrollView(frame: CGRect(x: 0, y: 0, width: 650, height: 52)); scroll.backgroundColor = .secondarySystemBackground
         let row = UIStackView(); row.axis = .horizontal; row.spacing = 5
         accessoryRow = row
-        for (title, key) in [("Paste", -1), ("Esc", 0x1b), ("Ctrl", 0x11), ("Shift", 0x10), ("Alt", 0x12), ("Tab", 0x09), ("Enter", 0x0d), ("←", 0x25), ("↑", 0x26), ("↓", 0x28), ("→", 0x27), ("Done", 0)] {
+        for (title, key) in [("粘贴", -1), ("Esc", 0x1b), ("Ctrl", 0x11), ("Shift", 0x10), ("Alt", 0x12), ("Tab", 0x09), ("Enter", 0x0d), ("←", 0x25), ("↑", 0x26), ("↓", 0x28), ("→", 0x27), ("Done", 0)] {
             let button = UIButton(type: .system); button.configuration = .tinted(); button.setTitle(title, for: .normal)
             button.widthAnchor.constraint(greaterThanOrEqualToConstant: 48).isActive = true
             button.addAction(UIAction { [weak self, weak button] _ in

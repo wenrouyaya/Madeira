@@ -227,8 +227,8 @@ final class ExternalDrives: ObservableObject {
     /// Adds a folder picked with the folder picker and links it right away.
     func add(_ url: URL) throws {
         if let loadFailure { throw loadFailure }
-        guard wine_process_is_running() == 0 else { throw LibraryError.message("Close the running game before adding a drive.") }
-        guard url.startAccessingSecurityScopedResource() else { throw LibraryError.message("Madeira could not open that folder.") }
+        guard wine_process_is_running() == 0 else { throw LibraryError.message("添加磁盘前请先关闭正在运行的游戏。") }
+        guard url.startAccessingSecurityScopedResource() else { throw LibraryError.message("Madeira 无法打开该文件夹。") }
         let bookmark: Data
         do { bookmark = try url.bookmarkData() } catch { url.stopAccessingSecurityScopedResource(); throw error }
         let used = Set(folders.map(\.letter))
@@ -236,7 +236,7 @@ final class ExternalDrives: ObservableObject {
             !used.contains($0) && (try? FileManager.default.attributesOfItem(atPath: Self.dosdevices.appendingPathComponent($0 + ":").path)) == nil
         }) else {
             url.stopAccessingSecurityScopedResource()
-            throw LibraryError.message("No free drive letters.")
+            throw LibraryError.message("没有可用的盘符了。")
         }
         var name = url.lastPathComponent.components(separatedBy: CharacterSet(charactersIn: "/\\:*?\"<>|")).joined()
         if name.isEmpty { name = "Drive" }
@@ -245,11 +245,11 @@ final class ExternalDrives: ObservableObject {
         var folder = ExternalFolder(name: name, letter: letter, bookmark: bookmark)
         do {
             guard !mounted.values.contains(where: { $0.resolvingSymlinksInPath() == url.resolvingSymlinksInPath() }) else {
-                throw LibraryError.message("That folder is already registered.")
+                throw LibraryError.message("该文件夹已经注册过了。")
             }
             let values = try url.resourceValues(forKeys: [.isDirectoryKey, .isUbiquitousItemKey, .volumeIsLocalKey, .volumeIsReadOnlyKey])
             guard values.isDirectory == true, values.isUbiquitousItem != true, values.volumeIsLocal == true else {
-                throw LibraryError.message("Choose a folder on a local USB or SSD drive.")
+                throw LibraryError.message("请选择本地 USB 或 SSD 磁盘上的文件夹。")
             }
             if values.volumeIsReadOnly != true { folder.libraryID = try ExternalStorageIdentity.register(root: url) }
             try Self.validate(folders + [folder])
@@ -390,7 +390,7 @@ struct ExternalGamesSheet: View {
             .navigationTitle(folder.name)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Add \(chosen.count)") { add() }.disabled(chosen.isEmpty) }
+                ToolbarItem(placement: .confirmationAction) { Button("添加 \(chosen.count) 个") { add() }.disabled(chosen.isEmpty) }
             }
         }
         .task {
@@ -435,11 +435,11 @@ struct ExternalDrivesSection: View {
                     Text(folder.letter.uppercased() + ":").font(.body.monospaced())
                     Text(folder.name)
                     Spacer()
-                    Text(drives.mounted[folder.id] == nil ? "Not connected" : "Connected").foregroundStyle(.secondary)
+                    Text(drives.mounted[folder.id] == nil ? "未连接" : "已连接").foregroundStyle(.secondary)
                 }
                 .swipeActions { Button("Remove", role: .destructive) { removing = folder } }
                 if drives.mounted[folder.id] != nil {
-                    Button("Find games on \(folder.name)") { scanning = folder }
+                    Button("在 \(folder.name) 上查找游戏") { scanning = folder }
                 }
             }
             Button("Add drive or folder") { picking = true }
@@ -453,7 +453,7 @@ struct ExternalDrivesSection: View {
             }
             if let error { Text(error).foregroundStyle(.red) }
         } header: { Text("External drives") } footer: {
-            Text("Pick a folder on a USB or SSD drive, or a whole drive that already has games on it. Windows sees it as a drive letter and as C:\\External\\<name>. Find games adds the games on it to the library; Steam libraries on it (steamapps or SteamLibrary) show up in the Steam section. Install Steam games on picks where new Steam downloads go by default (each install can still pick another place); on a drive they go into <name>\\SteamLibrary. Unplugging the drive while a game runs will close it. Restart Madeira after adding a folder for Windows to list the new drive.")
+            Text("选择 USB 或 SSD 磁盘上的一个文件夹，或者一整块已经装有游戏的磁盘。Windows 会把它识别为一个盘符，同时也可以通过 C:\\External\\<name> 访问。「查找游戏」会把其中的游戏添加到游戏库；其中的 Steam 库（steamapps 或 SteamLibrary）会显示在 Steam 部分。「Steam 游戏安装位置」决定新的 Steam 下载默认放在哪里（每次安装仍可另选位置）；放在磁盘上时会装进 <name>\\SteamLibrary。游戏运行时拔出磁盘会导致游戏关闭。添加文件夹后请重启 Madeira，Windows 才会列出新的磁盘。")
         }
         .fileImporter(isPresented: $picking, allowedContentTypes: [.folder]) { result in
             do {
@@ -463,7 +463,7 @@ struct ExternalDrivesSection: View {
                 scanning = drives.folders.last
             } catch { self.error = error.localizedDescription }
         }
-        .confirmationDialog("Remove \(removing?.name ?? "")?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
+        .confirmationDialog("移除 \(removing?.name ?? "")?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
                             titleVisibility: .visible, presenting: removing) { folder in
             Button("Remove", role: .destructive) { drives.remove(folder.id) }
         } message: { _ in
@@ -502,16 +502,16 @@ struct ExternalDrivesSection: View {
     }
 
     func move(_ entry: LibraryEntry, toSteamLibrary target: String? = nil, toRoot root: String? = nil) async throws -> LibraryEntry {
-        guard moving == nil else { throw Failure(errorDescription: "Another game is being moved.") }
-        guard wine_process_is_running() == 0 else { throw Failure(errorDescription: "Close the running game first.") }
-        guard !SteamOwnedLibrary.shared.hasStorageWork else { throw Failure(errorDescription: "Wait for downloads and cloud operations to finish.") }
+        guard moving == nil else { throw Failure(errorDescription: "另一款游戏正在移动中。") }
+        guard wine_process_is_running() == 0 else { throw Failure(errorDescription: "请先关闭正在运行的游戏。") }
+        guard !SteamOwnedLibrary.shared.hasStorageWork else { throw Failure(errorDescription: "请等待下载和云端操作完成。") }
         var entry = entry
         var items: [(from: URL, to: URL)] = []
         var newPath: String
         if let appID = entry.steamAppID {
-            guard SteamOwnedLibrary.shared.downloads[appID] == nil else { throw Failure(errorDescription: "Wait for the download to finish or cancel it first.") }
+            guard SteamOwnedLibrary.shared.downloads[appID] == nil else { throw Failure(errorDescription: "请等待下载完成，或先取消下载。") }
             guard let target, let game = SteamGamesModel.shared.games.first(where: { $0.id == appID }) else {
-                throw Failure(errorDescription: "Steam does not list this game as installed.")
+                throw Failure(errorDescription: "Steam 没有将这款游戏列为已安装。")
             }
             guard game.library.caseInsensitiveCompare(target) != .orderedSame else { return entry }
             guard SteamInstallPaths.isManaged(library: target) else { throw ExternalStorageError.invalidRecord }
@@ -528,18 +528,18 @@ struct ExternalDrivesSection: View {
             }
             newPath = target + "/common/" + game.installDir
         } else {
-            guard let root else { throw Failure(errorDescription: "Choose where to move the game.") }
+            guard let root else { throw Failure(errorDescription: "请选择要把游戏移动到哪里。") }
             let folder = Self.gameFolder(entry.relativePath)
             let name = (folder as NSString).lastPathComponent
             guard !folder.isEmpty, !["games", "external"].contains(folder.lowercased()), folder.split(separator: "/").count >= (folder.hasPrefix("External/") ? 3 : 1)
-            else { throw Failure(errorDescription: "This game's folder cannot be moved.") }
+            else { throw Failure(errorDescription: "这款游戏的文件夹无法移动。") }
             let dest = root + "/" + name
             guard dest.caseInsensitiveCompare(folder) != .orderedSame else { return entry }
             items.append((try ExternalDrives.nativeURL(folder, write: true), try ExternalDrives.nativeURL(dest, write: true)))
             newPath = dest + entry.relativePath.dropFirst(folder.count)
         }
         if let name = ExternalDrives.driveName(library: newPath), !ExternalDrives.isConnected(name) {
-            throw Failure(errorDescription: "\(name) is not connected.")
+            throw Failure(errorDescription: "\(name) 未连接。")
         }
         let copy = items.map { (from: $0.from.resolvingSymlinksInPath(), to: $0.to) }
 
@@ -567,7 +567,7 @@ struct ExternalDrivesSection: View {
     /// moves the progress bar too.
     nonisolated private static func copyFile(_ from: URL, to: URL, copied: (Int64) -> Void) throws {
         guard FileManager.default.createFile(atPath: to.path, contents: nil) else {
-            throw Failure(errorDescription: "Could not write \(to.lastPathComponent).")
+            throw Failure(errorDescription: "无法写入 \(to.lastPathComponent)。")
         }
         let input = try FileHandle(forReadingFrom: from), output = try FileHandle(forWritingTo: to)
         defer { try? input.close(); try? output.close() }
@@ -597,26 +597,26 @@ struct ExternalDrivesSection: View {
                 if values?.isRegularFile == true { out.append((item, Int64(values?.fileSize ?? 0))) }
                 else if values?.isDirectory != true { unreadable = item; break }
             }
-            if let unreadable { failure = "Could not read \(unreadable.lastPathComponent)." }
+            if let unreadable { failure = "无法读取 \(unreadable.lastPathComponent)。" }
             return out
         }
         var failure: String?
         let sources = items.map { files($0.from) }
         if let failure { throw Failure(errorDescription: failure) }
         let total = sources.flatMap { $0 }.reduce(Int64(0)) { $0 + $1.1 }
-        guard !sources.isEmpty, !(sources.first?.isEmpty ?? true) else { throw Failure(errorDescription: "The game's files were not found.") }
+        guard !sources.isEmpty, !(sources.first?.isEmpty ?? true) else { throw Failure(errorDescription: "找不到游戏文件。") }
         for item in items where fm.fileExists(atPath: item.to.path) {
-            throw Failure(errorDescription: "\(item.to.lastPathComponent) already exists there.")
+            throw Failure(errorDescription: "目标位置已存在 \(item.to.lastPathComponent)。")
         }
         if let parent = items.first?.to.deletingLastPathComponent() {
             try? fm.createDirectory(at: parent, withIntermediateDirectories: true)
             // FAT32 holds no file of 4 GB or more.
             let largest = sources.flatMap { $0 }.map(\.1).max() ?? 0
             if let type = parent.fileSystemType?.lowercased(), ["msdos", "fat", "fat32", "vfat"].contains(type), largest >= 1 << 32 {
-                throw Failure(errorDescription: "This drive is formatted FAT32, which cannot hold this game's files over 4 GB. Use an exFAT or APFS drive.")
+                throw Failure(errorDescription: "这块磁盘是 FAT32 格式，无法存放这款游戏中超过 4 GB 的文件。请使用 exFAT 或 APFS 格式的磁盘。")
             }
             if let free = parent.freeSpace, free < total + 256 << 20 {
-                throw Failure(errorDescription: "Not enough free space: \(ByteCountFormatter.string(fromByteCount: total, countStyle: .file)) needed.")
+                throw Failure(errorDescription: "可用空间不足：需要 \(ByteCountFormatter.string(fromByteCount: total, countStyle: .file))。")
             }
         }
         var done: Int64 = 0, lastReport = Date.distantPast
@@ -632,7 +632,7 @@ struct ExternalDrivesSection: View {
                         if Date().timeIntervalSince(lastReport) > 0.2 { lastReport = Date(); progress(total > 0 ? Double(done) / Double(total) : 1) }
                     }
                     let copied = Int64((try? dest.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? -1)
-                    guard copied == size else { throw Failure(errorDescription: "The copy of \(file.lastPathComponent) does not match.") }
+                    guard copied == size else { throw Failure(errorDescription: "\(file.lastPathComponent) 的副本与原文件不一致。") }
                 }
             }
             // Check the whole copy before anything is deleted.
@@ -644,7 +644,7 @@ struct ExternalDrivesSection: View {
                 // The original is listed again, in case it changed or was only partly read.
                 let original = listing(files(item.from), base: item.from)
                 guard failure == nil, copied == original, original == listing(sources[index], base: item.from) else {
-                    throw Failure(errorDescription: "The copy is incomplete (\(copied.count) of \(original.count) files).")
+                    throw Failure(errorDescription: "复制不完整（\(copied.count) / \(original.count) 个文件）。")
                 }
             }
         } catch {
@@ -704,8 +704,8 @@ struct GameMoveSection: View {
                 let total = url.volumeTotal
                 let f = ByteCountFormatter.string(fromByteCount: free ?? 0, countStyle: .file)
                 next[target.value] = switch (free, total) {
-                case let (_?, total?): "\(f) free of \(ByteCountFormatter.string(fromByteCount: total, countStyle: .file))"
-                case (_?, nil): "\(f) free"
+                case let (_?, total?): "可用 \(f)，共 \(ByteCountFormatter.string(fromByteCount: total, countStyle: .file))"
+                case (_?, nil): "可用 \(f)"
                 default: nil
                 }
             }
@@ -760,7 +760,7 @@ extension URL {
     }
 
     func started(_ name: String) {
-        title = "Moving \(name)"; fraction = 0
+        title = "正在移动 \(name)"; fraction = 0
         guard #available(iOS 26.0, *), let identifier else { return }
         if !registered {
             registered = BGTaskScheduler.shared.register(forTaskWithIdentifier: identifier, using: .main) { [weak self] task in

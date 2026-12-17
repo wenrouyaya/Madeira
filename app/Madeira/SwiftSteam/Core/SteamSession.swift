@@ -367,7 +367,7 @@ class SteamSession {
             messageHandlers[EMsg.clientLoggedOff.rawValue] = { _ in
                 cleanupHandlers()
                 SteamLog.trace("Got ClientLoggedOff during logon")
-                resumeThrowing(SteamError.authenticationFailed("Server sent ClientLoggedOff during logon"))
+                resumeThrowing(SteamError.authenticationFailed("登录过程中服务器发送了 ClientLoggedOff"))
             }
 
             Task {

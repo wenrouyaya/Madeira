@@ -361,7 +361,7 @@ struct EpicInstalledGame: Codable, Sendable {
             await self.run(app)
         }
         active = (app, task)
-        background.downloadStarted(appID: 0, name: game(app)?.title ?? installed[app]?.title ?? "Epic game")
+        background.downloadStarted(appID: 0, name: game(app)?.title ?? installed[app]?.title ?? "Epic 游戏")
     }
 
     private func run(_ app: String) async {
@@ -381,7 +381,7 @@ struct EpicInstalledGame: Codable, Sendable {
             let manifest = try await Task.detached(priority: .userInitiated) { try EpicManifest.parse(data, secrets: location.secrets) }.value
             let launch = manifest.launchExe.replacingOccurrences(of: "\\", with: "/").trimmingCharacters(in: CharacterSet(charactersIn: "/"))
             guard !launch.isEmpty, EpicManifest.components(launch) != nil else {
-                throw EpicFormatError.unsupported("no start program in the manifest")
+                throw EpicFormatError.unsupported("清单中没有启动程序")
             }
             let record = installed[app]
             let folder = record?.folder ?? (Self.installRoot + "/" + game.folderName)
@@ -424,7 +424,7 @@ struct EpicInstalledGame: Codable, Sendable {
             }
         }
         active = nil
-        background.downloadEnded(appID: 0, name: game(app)?.title ?? installed[app]?.title ?? "Epic game",
+        background.downloadEnded(appID: 0, name: game(app)?.title ?? installed[app]?.title ?? "Epic 游戏",
                                  outcome: outcome, queueEmpty: queue.isEmpty)
         pump()
     }

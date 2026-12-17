@@ -161,8 +161,8 @@ struct GameSetup {
         case notASetup, newerVersion(Int)
         var errorDescription: String? {
             switch self {
-            case .notASetup: return "This isn't a Madeira setup."
-            case .newerVersion: return "This setup was made by a newer Madeira. Update Madeira to apply it."
+            case .notASetup: return "这不是 Madeira 方案。"
+            case .newerVersion: return "此方案由更新版本的 Madeira 创建。请更新 Madeira 后再应用。"
             }
         }
     }
@@ -231,13 +231,13 @@ struct GameSetup {
     var contents: [String] {
         var out: [String] = []
         let fields = entry.keys.filter { !Self.controlKeys.contains($0) && !Self.sameGameKeys.contains($0) }.count
-        if fields > 0 { out.append(fields == 1 ? "1 game setting" : "\(fields) game settings") }
+        if fields > 0 { out.append(fields == 1 ? "1 项游戏设置" : "\(fields) 项游戏设置") }
         let lines = configLines.count
-        if lines > 0 { out.append(lines == 1 ? "1 config line" : "\(lines) config lines") }
+        if lines > 0 { out.append(lines == 1 ? "1 行配置" : "\(lines) 行配置") }
         let on = switches.filter { ($0.value as? Bool) == true || (($0.value as? String).map { !$0.isEmpty } ?? false) }.count
-        if on > 0 { out.append(on == 1 ? "1 launch switch" : "\(on) launch switches") }
-        if hasControls { out.append("touch controls and controller") }
-        if !iniFiles.isEmpty { out.append(iniFiles.count == 1 ? "1 settings file" : "\(iniFiles.count) settings files") }
+        if on > 0 { out.append(on == 1 ? "1 个启动开关" : "\(on) 个启动开关") }
+        if hasControls { out.append("触控按键和手柄") }
+        if !iniFiles.isEmpty { out.append(iniFiles.count == 1 ? "1 个设置文件" : "\(iniFiles.count) 个设置文件") }
         return out
     }
 
@@ -250,7 +250,7 @@ struct GameSetup {
     /// Where each settings file goes, as the player reads it: in the game's folder or on C:.
     var iniPlaces: [String] {
         iniFiles.map { file in
-            if file.path.hasPrefix("game/") { return "Game folder/" + file.path.dropFirst(5) }
+            if file.path.hasPrefix("game/") { return "游戏文件夹/" + file.path.dropFirst(5) }
             if file.path.hasPrefix("drive/") { return "C:\\" + file.path.dropFirst(6).replacingOccurrences(of: "/", with: "\\") }
             return file.path
         }
@@ -411,40 +411,40 @@ struct GameSetupShareSheet: View {
                     Section { Text(error).foregroundStyle(.red) }
                 } else if let setup {
                     Section {
-                        ForEach(setup.contents.isEmpty ? ["Default settings only"] : setup.contents, id: \.self) {
+                        ForEach(setup.contents.isEmpty ? ["仅默认设置"] : setup.contents, id: \.self) {
                             Label($0, systemImage: "checkmark.circle")
                         }
                     } header: {
-                        Text("Included")
+                        Text("包含内容")
                     } footer: {
-                        Text("Your saves, game files and sign-ins are never included.")
+                        Text("你的存档、游戏文件和登录信息绝不会被包含在内。")
                     }
                     Section {
                         if let file {
-                            ShareLink(item: file) { Label("Share as a File", systemImage: "square.and.arrow.up") }
+                            ShareLink(item: file) { Label("以文件分享", systemImage: "square.and.arrow.up") }
                         }
                         Button {
                             UIPasteboard.general.string = text
                             copied = true
                         } label: {
-                            Label(copied ? "Copied" : "Copy as Text", systemImage: copied ? "checkmark" : "doc.on.doc")
+                            Label(copied ? "已拷贝" : "拷贝为文本", systemImage: copied ? "checkmark" : "doc.on.doc")
                         }
                         .disabled(text == nil)
                     } footer: {
-                        Text("Send the file, or paste the text in a chat. On the other device, open the file with Madeira, or open the game's details and tap Apply Shared Setup.")
+                        Text("发送文件，或把文本粘贴到聊天中。在另一台设备上，用 Madeira 打开该文件，或打开游戏详情并点按「应用共享方案」。")
                     }
                 }
             }
-            .navigationTitle("Share Setup").navigationBarTitleDisplayMode(.inline)
+            .navigationTitle("分享方案").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
             .task {
                 do {
                     let made = try GameSetup(entry: entry)
                     setup = made
                     file = try made.temporaryFile()
-                    text = "\(made.title) setup for Madeira: " + (try made.text())
+                    text = "\(made.title) 的 Madeira 方案：" + (try made.text())
                 } catch {
-                    self.error = "This game's setup could not be saved: \(error.localizedDescription)"
+                    self.error = "无法保存此游戏的方案：\(error.localizedDescription)"
                 }
             }
         }
@@ -466,53 +466,53 @@ struct GameSetupApplySheet: View {
         NavigationStack {
             Form {
                 Section {
-                    ForEach(setup.contents.isEmpty ? ["Default settings"] : setup.contents, id: \.self) {
+                    ForEach(setup.contents.isEmpty ? ["默认设置"] : setup.contents, id: \.self) {
                         Label($0, systemImage: "checkmark.circle")
                     }
                 } header: {
-                    Text("\(setup.title) setup")
+                    Text("\(setup.title) 方案")
                 } footer: {
                     if otherGame {
-                        Text("This setup was made for \(setup.title). It may not suit \(gameTitle).")
+                        Text("此方案是为 \(setup.title) 制作的，可能不适合 \(gameTitle)。")
                             .foregroundStyle(.orange)
                     }
                 }
                 if !setup.configLines.isEmpty || !setup.iniFiles.isEmpty {
                     Section {
                         if !setup.configLines.isEmpty {
-                            DisclosureGroup("Config lines") {
+                            DisclosureGroup("配置行") {
                                 ForEach(Array(setup.configLines.enumerated()), id: \.offset) {
                                     Text($0.element).font(.caption.monospaced()).textSelection(.enabled)
                                 }
                             }
                         }
                         if !setup.iniFiles.isEmpty {
-                            DisclosureGroup("Settings files") {
+                            DisclosureGroup("设置文件") {
                                 ForEach(Array(setup.iniPlaces.enumerated()), id: \.offset) {
                                     Text($0.element).font(.caption.monospaced()).textSelection(.enabled)
                                 }
                             }
                         }
                     } header: {
-                        Text("What it changes")
+                        Text("会更改的内容")
                     } footer: {
-                        Text("Check these before applying a setup from someone you don't know.")
+                        Text("应用来自陌生人的方案前，请先检查这些内容。")
                     }
                 }
                 Section {
-                    if setup.hasControls { Toggle("Touch controls and controller", isOn: $controls) }
-                    if !setup.iniFiles.isEmpty { Toggle("Settings files", isOn: $iniFiles) }
+                    if setup.hasControls { Toggle("触控按键和手柄", isOn: $controls) }
+                    if !setup.iniFiles.isEmpty { Toggle("设置文件", isOn: $iniFiles) }
                 } footer: {
-                    Text("Applying replaces \(gameTitle)'s settings with this setup's. Your saves and game files stay as they are.")
+                    Text("应用后，\(gameTitle) 的设置将被此方案替换。你的存档和游戏文件保持不变。")
                 }
                 Section {
-                    Button("Apply to \(gameTitle)", systemImage: "square.and.arrow.down") {
+                    Button("应用到 \(gameTitle)", systemImage: "square.and.arrow.down") {
                         apply(controls && setup.hasControls, iniFiles && !setup.iniFiles.isEmpty)
                         dismiss()
                     }
                 }
             }
-            .navigationTitle("Apply Shared Setup").navigationBarTitleDisplayMode(.inline)
+            .navigationTitle("应用共享方案").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
         }
     }
@@ -548,18 +548,18 @@ struct GameSetupInboxSheet: View {
                                 Text(game.title).foregroundStyle(.primary)
                                 Spacer()
                                 if setup.match(steamAppID: game.steamAppID, program: GameSetup.programName(game)) > 0 {
-                                    Text("Made for this game").font(.caption).foregroundStyle(.green)
+                                    Text("专为此游戏制作").font(.caption).foregroundStyle(.green)
                                 }
                             }
                         }
                     }
                 } header: {
-                    Text("Apply \(setup.title) setup to")
+                    Text("将 \(setup.title) 方案应用到")
                 } footer: {
-                    if games.isEmpty { Text("Add the game to your library first, then open the setup again.") }
+                    if games.isEmpty { Text("请先把游戏添加到游戏库，然后再次打开此方案。") }
                 }
             }
-            .navigationTitle("Shared Setup").navigationBarTitleDisplayMode(.inline)
+            .navigationTitle("共享方案").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
             .sheet(item: $chosen) { game in
                 GameSetupApplySheet(setup: setup, gameTitle: game.title,
@@ -570,7 +570,7 @@ struct GameSetupInboxSheet: View {
                         model.save(entry)
                         dismiss()
                     } catch {
-                        self.error = "This setup could not be applied: \(error.localizedDescription)"
+                        self.error = "无法应用此方案：\(error.localizedDescription)"
                     }
                 }
             }
@@ -584,7 +584,7 @@ struct GameSetupInboxPresenter: ViewModifier {
     func body(content: Content) -> some View {
         content
             .sheet(item: $inbox.pending) { GameSetupInboxSheet(setup: $0.setup) }
-            .alert("Shared setup", isPresented: Binding(get: { inbox.error != nil }, set: { if !$0 { inbox.error = nil } })) {
+            .alert("共享方案", isPresented: Binding(get: { inbox.error != nil }, set: { if !$0 { inbox.error = nil } })) {
                 Button("OK", role: .cancel) {}
             } message: { Text(inbox.error ?? "") }
     }

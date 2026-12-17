@@ -349,8 +349,8 @@ import UserNotifications
         UNUserNotificationCenter.current().getNotificationSettings { settings in
             guard settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional else { return }
             let content = UNMutableNotificationContent()
-            content.title = "Your game is paused"
-            content.body = "Madeira kept it running for \(minutes) minutes in the background. Open Madeira to carry on."
+            content.title = "游戏已暂停"
+            content.body = "Madeira 已让它在后台运行了 \(minutes) 分钟。打开 Madeira 即可继续。"
             UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "madeira.background-run",
                                                                          content: content, trigger: nil))
         }

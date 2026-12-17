@@ -34,8 +34,8 @@ enum GOGDownloadError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .diskSpace(let needed):
-            return "Not enough free space on this device: this download needs about \(ByteCountFormatter.string(fromByteCount: needed, countStyle: .file)) more. Free some space, then try again."
-        case .chunk(let reason): return "A game file could not be downloaded from GOG (\(reason)). Try again to continue."
+            return "设备可用空间不足：此下载还需要约 \(ByteCountFormatter.string(fromByteCount: needed, countStyle: .file)) 空间。请释放一些空间后重试。"
+        case .chunk(let reason): return "无法从 GOG 下载某个游戏文件（\(reason)）。请重试以继续。"
         }
     }
 }
@@ -48,10 +48,10 @@ enum GOGFormatError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .decompress(let what): return "A GOG download could not be unpacked (\(what))."
-        case .parse(let what): return "GOG's file list could not be read (\(what))."
-        case .checksum(let what): return "A file from GOG failed its checksum (\(what)). Try again."
-        case .unsafePath: return "GOG's file list names a path outside the game's folder."
+        case .decompress(let what): return "无法解包 GOG 下载内容（\(what)）。"
+        case .parse(let what): return "无法读取 GOG 的文件列表（\(what)）。"
+        case .checksum(let what): return "来自 GOG 的文件校验失败（\(what)）。请重试。"
+        case .unsafePath: return "GOG 的文件列表中有路径位于游戏文件夹之外。"
         }
     }
 }

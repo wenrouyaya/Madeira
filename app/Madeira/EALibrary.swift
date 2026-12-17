@@ -244,7 +244,7 @@ struct EAInstalledGame: Codable, Sendable {
             let archive = try await downloader.archive(url)
             sizes[id] = .known(download: archive.compressedBytes, install: archive.installBytes)
         } catch {
-            sizes[id] = .unavailable((error as? EAAPIError)?.errorDescription ?? "EA did not say how large this game is.")
+            sizes[id] = .unavailable((error as? EAAPIError)?.errorDescription ?? "EA 没有提供这款游戏的大小。")
             handle(error, context: "size id=\(id)", report: false)
         }
     }
@@ -271,7 +271,7 @@ struct EAInstalledGame: Codable, Sendable {
     func repair(_ id: String) { enqueue(id, kind: .repair) }
 
     private func enqueue(_ id: String, kind: Download.Kind) {
-        guard signedIn || installed[id] != nil else { error = "Sign in to EA to download games."; return }
+        guard signedIn || installed[id] != nil else { error = "登录 EA 后才能下载游戏。"; return }
         guard signedIn else { error = EAAPIError.signedOut.localizedDescription; return }
         if let current = downloads[id], current.state == .active || current.state == .queued { return }
         downloads[id] = Download(kind: kind, state: .queued)
@@ -345,11 +345,11 @@ struct EAInstalledGame: Codable, Sendable {
                 downloads[id]?.progress.step = text
                 EALog.event("[ea-download] prepare id=\(id) step=\"\(text)\"")
             }
-            step("Finding the newest build")
+            step("正在查找最新版本")
             let build = try await api.liveBuild(offerID: id)
-            step("Getting the download address")
+            step("正在获取下载地址")
             let url = try await api.downloadURL(offerID: id, buildID: build.buildID)
-            step("Reading the build's file list")
+            step("正在读取该版本的文件列表")
             let archive = try await downloader.archive(url)
             let record = installed[id]
             let folder = record?.folder ?? (Self.installRoot + "/" + Self.safeName(game?.installFolder ?? title))
@@ -477,7 +477,7 @@ struct EAInstalledGame: Codable, Sendable {
         let folder = Self.drive.appendingPathComponent(record.folder, isDirectory: true)
         let activation = EALicense.activation(gameFolder: folder)
         if activation.required {
-            guard !record.contentID.isEmpty else { throw EAAPIError.license("the game's content id is unknown") }
+            guard !record.contentID.isEmpty else { throw EAAPIError.license("游戏的内容 ID 未知") }
             let (hash, _) = profile.machineHash(version: activation.hashVersion)
             let current = EALicense.current(contentID: record.contentID, drive: Self.drive)
             if EALicense.needsRenewal(current, machineHash: hash, userID: session.userID) {

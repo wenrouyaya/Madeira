@@ -9,11 +9,11 @@ enum ExternalStorageError: Error, LocalizedError {
     case unsafePath, invalidRecord, mappingConflict, identityMismatch, unavailable
     var errorDescription: String? {
         switch self {
-        case .unsafePath: return "The requested path leaves the external folder."
-        case .invalidRecord: return "The saved external drive registration is invalid."
-        case .mappingConflict: return "The external drive mapping is already in use. Existing files were kept."
-        case .identityMismatch: return "This is not the registered folder. Select the original folder."
-        case .unavailable: return "The external drive is not available. Reconnect it and try again."
+        case .unsafePath: return "请求的路径超出了外部文件夹范围。"
+        case .invalidRecord: return "已保存的外部磁盘注册信息无效。"
+        case .mappingConflict: return "外部磁盘映射已被占用，现有文件已保留。"
+        case .identityMismatch: return "这不是已注册的文件夹，请选择原来的文件夹。"
+        case .unavailable: return "外部磁盘不可用。请重新连接后再试。"
         }
     }
 }

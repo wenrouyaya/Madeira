@@ -25,11 +25,11 @@ enum ItchAPIError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .signedOut: return "Sign in to itch.io in Settings › itch.io."
-        case .badKey: return "itch.io did not accept this API key. Make a new one on itch.io (Settings › API keys) and paste it again."
-        case .http(let code): return "itch.io answered with an error (HTTP \(code)). Try again later."
-        case .invalid(let what): return "itch.io sent something Madeira could not read (\(what))."
-        case .noWindowsUpload: return "This game has no Windows download on itch.io."
+        case .signedOut: return "请在「设置 › itch.io」中登录 itch.io。"
+        case .badKey: return "itch.io 不接受这个 API 密钥。请在 itch.io（设置 › API keys）中新建一个，然后重新粘贴。"
+        case .http(let code): return "itch.io 返回了错误（HTTP \(code)），请稍后再试。"
+        case .invalid(let what): return "itch.io 返回了 Madeira 无法读取的内容（\(what)）。"
+        case .noWindowsUpload: return "这款游戏在 itch.io 上没有 Windows 版下载。"
         }
     }
 

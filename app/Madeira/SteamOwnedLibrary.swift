@@ -173,14 +173,14 @@ struct SteamPlaytime: Codable, Equatable, Sendable {
 
     var played: String? {
         guard minutes > 0 else { return nil }
-        if minutes < 60 { return "\(minutes) min played" }
+        if minutes < 60 { return "已玩 \(minutes) 分钟" }
         let hours = Double(minutes) / 60
-        return hours < 10 ? String(format: "%.1f hrs played", hours) : "\(Int(hours.rounded())) hrs played"
+        return hours < 10 ? String(format: "已玩 %.1f 小时", hours) : "已玩 \(Int(hours.rounded())) 小时"
     }
 
     func lastPlayedText(formatter: DateFormatter = SteamPlaytime.dayFormatter) -> String? {
         guard lastPlayed > 0 else { return nil }
-        return "Last played " + formatter.string(from: Date(timeIntervalSince1970: TimeInterval(lastPlayed)))
+        return "最近游玩：" + formatter.string(from: Date(timeIntervalSince1970: TimeInterval(lastPlayed)))
     }
 
     /// "12.5 hrs played · Last played Yesterday"
@@ -544,7 +544,7 @@ final class SteamOwnedLibrary: ObservableObject {
 
     private func handleSessionError(_ error: Error, context: String, report: Bool = true) {
         if case SteamError.logonDenied(let code) = error, SteamError.signInExpiredCodes.contains(code) {
-            self.error = "Your Steam sign-in is no longer valid. Sign out and sign in again in Settings › Steam."
+            self.error = "你的 Steam 登录已失效。请在「设置 › Steam」中退出并重新登录。"
             SteamLog.event("[steam-account] stored sign-in rejected code=\(code)")
             return
         }
@@ -858,7 +858,7 @@ final class SteamOwnedLibrary: ObservableObject {
         var done = 0, backedUp = 0
         var settled: [String: String] = [:]
         do {
-            guard let context = try await cloudContext(appID) else { throw SteamFileError.invalid("This game's save folders could not be found.") }
+            guard let context = try await cloudContext(appID) else { throw SteamFileError.invalid("找不到此游戏的存档文件夹。") }
             for entry in wanted {
                 guard !inSession, Self.cloudEnabled else { throw CancellationError() }
                 guard let place = context.paths.location(cloudPath: entry.path) else { continue }
@@ -874,7 +874,7 @@ final class SteamOwnedLibrary: ObservableObject {
             SteamLog.event("[steam-cloud] app=\(appID) downloaded files=\(done) backed-up=\(backedUp)")
         } catch {
             SteamLog.event("[steam-cloud] app=\(appID) download failed after=\(done) reason=\(Self.reason(error))")
-            state.problem = "Steam Cloud download stopped: \(SteamSignIn.message(error)) Saves already downloaded are in place; nothing else was changed."
+            state.problem = "Steam Cloud 下载已停止：\(SteamSignIn.message(error)) 已下载的存档已就位，其他内容均未更改。"
         }
         recordBaseline(appID, settled: settled)
         state.lastDownload = (done, backedUp); state.phase = .ready; cloud[appID] = state
@@ -919,7 +919,7 @@ final class SteamOwnedLibrary: ObservableObject {
             _ = try? await session.callServiceMethod(method: .cloudCompleteAppUploadBatch, body: request.data, timeout: 30)
         }
         do {
-            guard let context = try await cloudContext(appID) else { throw SteamFileError.invalid("This game's save folders could not be found.") }
+            guard let context = try await cloudContext(appID) else { throw SteamFileError.invalid("找不到此游戏的存档文件夹。") }
             // Steam keeps no copy of a cloud file an upload replaces: keep one here
             // first. If one cannot be fetched (or the cloud changed since the check),
             // nothing is uploaded.
@@ -947,13 +947,13 @@ final class SteamOwnedLibrary: ObservableObject {
             while let tag = try batch.readTag() {
                 if tag.fieldNumber == 1, tag.wireType == .varint { batchID = try batch.readVarint() } else { try batch.skip(wireType: tag.wireType) }
             }
-            guard batchID != 0 else { throw SteamFileError.invalid("Steam did not open an upload for this game.") }
+            guard batchID != 0 else { throw SteamFileError.invalid("Steam 没有为此游戏开启上传。") }
             for entry in wanted {
                 guard !cloudBlocked, Self.cloudEnabled else { throw CancellationError() }
                 guard let place = context.paths.location(cloudPath: entry.path) else { continue }
                 let url = try context.paths.resolve(base: place.base, parts: place.parts)
                 let file = try Data(contentsOf: url)
-                guard file.count <= SteamCloudTransfer.maxFileBytes else { throw SteamFileError.invalid("A save is too large to upload.") }
+                guard file.count <= SteamCloudTransfer.maxFileBytes else { throw SteamFileError.invalid("有一个存档过大，无法上传。") }
                 let sha = Data(Insecure.SHA1.hash(data: file))
                 let time = UInt64(max(0, (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate?.timeIntervalSince1970 ?? Date().timeIntervalSince1970))
                 var request = ProtobufEncoder()
@@ -968,7 +968,7 @@ final class SteamOwnedLibrary: ObservableObject {
                 request.writeUInt64(fieldNumber: 13, value: batchID)                 // upload_batch_id
                 let answer = try SteamCloudUploadBlock.parse(
                     try await session.callServiceMethod(method: .cloudClientBeginFileUpload, body: request.data, timeout: 30))
-                guard !answer.encrypt else { throw SteamFileError.invalid("Steam asked for an encrypted upload, which is not supported.") }
+                guard !answer.encrypt else { throw SteamFileError.invalid("Steam 要求加密上传，暂不支持。") }
                 var sent = true
                 var statuses: [Int] = []
                 do { statuses = try await SteamCloudTransfer.send(file, blocks: answer.blocks) } catch {
@@ -986,7 +986,7 @@ final class SteamOwnedLibrary: ObservableObject {
                     if tag.fieldNumber == 1, tag.wireType == .varint { committed = try reply.readVarint() != 0 } else { try reply.skip(wireType: tag.wireType) }
                 }
                 SteamLog.event("[steam-cloud] app=\(appID) upload file=\(done + 1)/\(wanted.count) bytes=\(file.count) parts=\(answer.blocks.count) http=\(statuses.map(String.init).joined(separator: ",")) committed=\(committed ? 1 : 0)")
-                guard sent, committed else { throw SteamFileError.invalid("Steam did not accept a save file.") }
+                guard sent, committed else { throw SteamFileError.invalid("Steam 未接受某个存档文件。") }
                 done += 1
                 state.phase = .uploading(done: done, of: wanted.count); cloud[appID] = state
             }
@@ -995,7 +995,7 @@ final class SteamOwnedLibrary: ObservableObject {
         } catch {
             await complete(false)
             SteamLog.event("[steam-cloud] app=\(appID) upload failed after=\(done) reason=\(Self.reason(error))")
-            state.problem = "Steam Cloud upload stopped: \(SteamSignIn.message(error)) This device's saves were not changed."
+            state.problem = "Steam Cloud 上传已停止：\(SteamSignIn.message(error)) 本设备的存档未被更改。"
         }
         state.lastUpload = done; state.phase = .ready; cloud[appID] = state
         return done > 0
@@ -1003,7 +1003,7 @@ final class SteamOwnedLibrary: ObservableObject {
 
     // MARK: Before Play
 
-    private static let cloudNoFolders = "This game's save folders could not be found."
+    private static let cloudNoFolders = "找不到此游戏的存档文件夹。"
 
     /// Why a game should not start yet: its saves may not be the latest.
     /// `env.MADEIRA_STEAM_CLOUD_PLAY_CHECK = 0` starts games without asking.
@@ -1084,7 +1084,7 @@ final class SteamOwnedLibrary: ObservableObject {
         if case .working = cloudQuit { return }
         cloudBusy.insert(appID)
         defer { cloudBusy.remove(appID) }
-        cloudQuit = .working("Connecting to Steam…")
+        cloudQuit = .working("正在连接 Steam…")
         if !cloudTakeover {
             cloudTakeover = true
             await gate.takeOver()
@@ -1092,14 +1092,14 @@ final class SteamOwnedLibrary: ObservableObject {
         }
         func failure() -> String {
             if case .failed(let message)? = cloud[appID]?.phase { return message }
-            return cloud[appID]?.problem ?? "Steam Cloud could not be reached."
+            return cloud[appID]?.problem ?? "无法连接 Steam Cloud。"
         }
         // The game is still running and may be writing: go on once two looks,
         // 2 s apart, find the same device files.
         var plan: SteamCloudPlan?
         var seen: [String: Data] = [:]
         for round in 0..<5 {
-            cloudQuit = .working(round == 0 ? "Checking saves…" : "Waiting for the game to finish saving…")
+            cloudQuit = .working(round == 0 ? "正在检查存档…" : "正在等待游戏完成保存…")
             guard let look = await checkCloud(appID) else {
                 SteamLog.event("[steam-cloud] app=\(appID) quit-upload: check failed")
                 cloudQuit = .failed(failure()); return
@@ -1272,8 +1272,8 @@ final class SteamOwnedLibrary: ObservableObject {
     func enterBetaCode(_ code: String, appID: Int) async -> (branches: [String], problem: String?) {
         let code = code.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !code.isEmpty, code.utf8.count <= 256, appID > 0, appID <= Int(UInt32.max) else { return ([], nil) }
-        guard Self.enabled, signedIn else { return ([], "Sign in to Steam to enter a beta code.") }
-        guard !inSession else { return ([], "Close the game first: Steam checks the code over Madeira's own connection.") }
+        guard Self.enabled, signedIn else { return ([], "登录 Steam 后才能输入测试版代码。") }
+        guard !inSession else { return ([], "请先关闭游戏：Steam 需要通过 Madeira 自己的连接验证代码。") }
         do {
             let opened = try await fetcher.checkBetaCode(appID: UInt32(appID), code: code).keys.sorted()
             if !opened.isEmpty {
@@ -1297,12 +1297,12 @@ final class SteamOwnedLibrary: ObservableObject {
     /// (or the default from Settings › External drives).
     func install(_ appID: Int, library: String? = nil) {
         guard Self.enabled else { return }
-        guard !deleting.contains(appID), GameMover.shared.moving == nil else { error = "Wait for the file operation to finish."; return }
-        guard signedIn else { error = "Sign in to Steam to download games."; return }
+        guard !deleting.contains(appID), GameMover.shared.moving == nil else { error = "请等待文件操作完成。"; return }
+        guard signedIn else { error = "登录 Steam 后才能下载游戏。"; return }
         if active?.id == appID || queue.contains(appID) { return }
         let installed = SteamGamesModel.shared.games.first(where: { $0.id == appID })?.library
         let target = ExternalInstallTarget.select(existing: targets[appID], installed: installed, requested: library, fallback: Self.installLibrary)
-        guard SteamInstallPaths.isManaged(library: target) else { error = "The install library is invalid."; return }
+        guard SteamInstallPaths.isManaged(library: target) else { error = "安装库无效。"; return }
         setTarget(appID, target)
         if inSession {
             resumeAfterSession.insert(appID); downloads[appID] = Download(state: .paused); return
@@ -1329,7 +1329,7 @@ final class SteamOwnedLibrary: ObservableObject {
     /// an update of an installed game is only paused, never deleted.
     func cancelInstall(_ appID: Int, installed: Bool) {
         guard !deleting.contains(appID), !cloudBusy.contains(appID), cloud[appID]?.phase != .checking,
-              GameMover.shared.moving == nil else { error = "Wait for the file operation to finish."; return }
+              GameMover.shared.moving == nil else { error = "请等待文件操作完成。"; return }
         let running = active?.id == appID ? active?.task : nil
         pause(appID)
         downloads[appID] = nil
@@ -1344,7 +1344,7 @@ final class SteamOwnedLibrary: ObservableObject {
                 try SteamInstallFiles.delete(appID: appID, folderName: game.folderName, steamApps: apps)
                 setTarget(appID, nil)
                 SteamLog.event("[steam-depot] cancelled app=\(appID) partial-files-removed=1")
-            } catch { self.error = "The partial install was kept: " + error.localizedDescription }
+            } catch { self.error = "已保留部分安装的文件：" + error.localizedDescription }
         }
     }
 
@@ -1361,7 +1361,7 @@ final class SteamOwnedLibrary: ObservableObject {
     func uninstall(_ game: DockGame) {
         guard SteamInstallPaths.isManaged(library: game.library), !inSession else { return }
         guard !deleting.contains(game.id), !cloudBusy.contains(game.id), cloud[game.id]?.phase != .checking,
-              GameMover.shared.moving == nil else { error = "Wait for the file operation to finish."; return }
+              GameMover.shared.moving == nil else { error = "请等待文件操作完成。"; return }
         let running = active?.id == game.id ? active?.task : nil
         pause(game.id); downloads[game.id] = nil
         deleting.insert(game.id)
@@ -1378,7 +1378,7 @@ final class SteamOwnedLibrary: ObservableObject {
                 setTarget(game.id, nil)
                 SteamGamesModel.shared.refresh()
                 SteamLog.event("[steam-depot] uninstalled app=\(game.id)")
-            } catch { self.error = "The install could not be removed: " + error.localizedDescription }
+            } catch { self.error = "无法移除安装：" + error.localizedDescription }
         }
     }
 
@@ -1386,7 +1386,7 @@ final class SteamOwnedLibrary: ObservableObject {
         guard active == nil, !inSession, !queue.isEmpty else { return }
         let appID = queue.removeFirst()
         downloads[appID]?.state = .active
-        SteamDownloadBackground.shared.downloadStarted(appID: appID, name: game(appID)?.name ?? "Steam game")
+        SteamDownloadBackground.shared.downloadStarted(appID: appID, name: game(appID)?.name ?? "Steam 游戏")
         let task = Task { @MainActor [weak self] in
             guard let self else { return }
             await self.run(appID)
@@ -1452,7 +1452,7 @@ final class SteamOwnedLibrary: ObservableObject {
                 handleSessionError(error, context: "depot")
                 outcome = .failed(SteamSignIn.message(error))
             } else if let missing = error as? SteamDriveMissing {
-                let message = "\(missing.name) is not connected. Plug it in and restart Madeira, or choose This iPhone under Settings › External drives."
+                let message = "\(missing.name) 未连接。请插上后重启 Madeira，或在「设置 › 外接硬盘」中选择「这台 iPhone」。"
                 downloads[appID]?.state = .failed(message)
                 SteamLog.event("[steam-depot] failed app=\(appID) reason=drive-missing")
                 outcome = .failed(message)
@@ -1466,7 +1466,7 @@ final class SteamOwnedLibrary: ObservableObject {
             }
         }
         active = nil
-        SteamDownloadBackground.shared.downloadEnded(appID: appID, name: game(appID)?.name ?? "Steam game",
+        SteamDownloadBackground.shared.downloadEnded(appID: appID, name: game(appID)?.name ?? "Steam 游戏",
                                                      outcome: outcome, queueEmpty: queue.isEmpty)
         pump()
     }

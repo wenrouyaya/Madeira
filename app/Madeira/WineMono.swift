@@ -83,7 +83,7 @@ enum WineMonoInstaller {
         var stream = compression_stream(dst_ptr: UnsafeMutablePointer<UInt8>(bitPattern: 1)!, dst_size: 0,
                                         src_ptr: UnsafePointer<UInt8>(bitPattern: 1)!, src_size: 0, state: nil)
         guard compression_stream_init(&stream, COMPRESSION_STREAM_DECODE, COMPRESSION_LZMA) == COMPRESSION_STATUS_OK else {
-            throw WineMonoInstallError.message("The xz decoder could not start.")
+            throw WineMonoInstallError.message("xz 解码器无法启动。")
         }
         defer { compression_stream_destroy(&stream) }
 
@@ -116,9 +116,9 @@ enum WineMonoInstaller {
             case COMPRESSION_STATUS_END: finished = true
             case COMPRESSION_STATUS_OK:
                 if inputDone && produced == 0 && stream.src_size == 0 {
-                    throw WineMonoInstallError.message("The download ended early.")
+                    throw WineMonoInstallError.message("下载提前结束了。")
                 }
-            default: throw WineMonoInstallError.message("The download is not a readable xz archive.")
+            default: throw WineMonoInstallError.message("下载的文件不是可读取的 xz 压缩包。")
             }
         }
         try tar.finish()
@@ -142,7 +142,7 @@ enum WineMonoInstaller {
         }
         data.replaceSubrange(off..<(off + 4), with: WineMonoPin.patchBytes)
         guard digest(data) == WineMonoPin.mscorlibPatchedSHA256 else {
-            throw WineMonoInstallError.message("The patched mscorlib.dll does not match the pinned result.")
+            throw WineMonoInstallError.message("打过补丁的 mscorlib.dll 与锁定的结果不匹配。")
         }
         try data.write(to: file, options: .atomic)
     }
@@ -189,7 +189,7 @@ private struct TarReader {
 
     mutating func finish() throws {
         guard remaining == 0, header.isEmpty || header.allSatisfy({ $0 == 0 }) else {
-            throw WineMonoInstallError.message("The archive ended in the middle of a file.")
+            throw WineMonoInstallError.message("压缩包在某个文件中间就结束了。")
         }
         try sink?.close(); sink = nil
     }
@@ -202,7 +202,7 @@ private struct TarReader {
     private func octal(_ start: Int, _ length: Int) throws -> Int64 {
         let text = field(start, length).trimmingCharacters(in: CharacterSet(charactersIn: " \0"))
         if text.isEmpty { return 0 }
-        guard let value = Int64(text, radix: 8) else { throw WineMonoInstallError.message("The archive has a damaged header.") }
+        guard let value = Int64(text, radix: 8) else { throw WineMonoInstallError.message("压缩包的文件头已损坏。") }
         return value
     }
 
@@ -236,7 +236,7 @@ private struct TarReader {
                 let url = destination.appendingPathComponent(path)
                 try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
                 guard FileManager.default.createFile(atPath: url.path, contents: nil) else {
-                    throw WineMonoInstallError.message("Could not write \(path).")
+                    throw WineMonoInstallError.message("无法写入 \(path)。")
                 }
                 sink = try FileHandle(forWritingTo: url)
                 files += 1
@@ -306,11 +306,11 @@ private struct TarReader {
         switch phase {
         case .downloading(let f):
             let total = Double(WineMonoPin.tarBytes) / 1_000_000
-            return "Downloading… \(Int((f * total).rounded())) of \(Int(total.rounded())) MB"
-        case .installing(let f): return "Installing… \(Int((f * 100).rounded()))%"
+            return "正在下载… \(Int((f * total).rounded())) / \(Int(total.rounded())) MB"
+        case .installing(let f): return "正在安装… \(Int((f * 100).rounded()))%"
         case .idle:
-            if Self.bundled { return "Included in this build" }
-            return installed ? "Wine Mono \(WineMonoPin.version) is installed" : "Not installed"
+            if Self.bundled { return "已包含在此版本中" }
+            return installed ? "Wine Mono \(WineMonoPin.version) 已安装" : "Not installed"
         }
     }
 
@@ -326,11 +326,11 @@ private struct TarReader {
             var url = root; try url.setResourceValues(values)
             let free = try root.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage ?? 0
             guard free > 450_000_000 else {
-                error = "Wine Mono needs about 450 MB of free space while it installs (about 130 MB once installed)."
+                error = "安装 Wine Mono 时需要约 450 MB 可用空间（安装后约占 130 MB）。"
                 return
             }
         } catch {
-            fail("Could not prepare the Wine Mono folder: \(error.localizedDescription)"); return
+            fail("无法准备 Wine Mono 文件夹：\(error.localizedDescription)"); return
         }
         log("download \(WineMonoPin.url.absoluteString)")
         phase = .downloading(0)
@@ -340,7 +340,7 @@ private struct TarReader {
             var moved: Error? = failure
             if failure == nil, let temp {
                 if let http = response as? HTTPURLResponse, http.statusCode != 200 {
-                    moved = WineMonoInstallError.message("WineHQ answered \(http.statusCode).")
+                    moved = WineMonoInstallError.message("WineHQ 返回了 \(http.statusCode)。")
                 } else {
                     try? FileManager.default.removeItem(at: archive)
                     do { try FileManager.default.moveItem(at: temp, to: archive) } catch { moved = error }
@@ -362,7 +362,7 @@ private struct TarReader {
     private func downloaded(archive: URL, error failure: Error?) {
         observation = nil
         if let failure {
-            fail("The download failed: \(failure.localizedDescription)"); return
+            fail("下载失败：\(failure.localizedDescription)"); return
         }
         phase = .installing(0)
         let root = Self.root, runtime = Self.runtime
@@ -371,7 +371,7 @@ private struct TarReader {
             let fm = FileManager.default
             do {
                 guard try WineMonoInstaller.sha256(of: archive) == WineMonoPin.tarSHA256 else {
-                    throw WineMonoInstallError.message("The download does not match the pinned Wine Mono \(WineMonoPin.version).")
+                    throw WineMonoInstallError.message("下载的文件与锁定的 Wine Mono \(WineMonoPin.version) 不匹配。")
                 }
                 try? fm.removeItem(at: staging)
                 var last = -1
@@ -391,7 +391,7 @@ private struct TarReader {
                 try? fm.removeItem(at: staging)
                 try? fm.removeItem(at: archive)
                 let message = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
-                await MainActor.run { WineMonoModel.shared.fail("Installing Wine Mono failed: \(message)") }
+                await MainActor.run { WineMonoModel.shared.fail("安装 Wine Mono 失败：\(message)") }
             }
         }
     }
@@ -436,7 +436,7 @@ struct WineMonoSettingsSection: View {
                     Button("Remove Wine Mono", role: .destructive) { confirmRemove = true }
                 } else {
                     Button { mono.install() } label: {
-                        Label(mono.error == nil ? "Download Wine Mono" : "Try again", systemImage: "arrow.down.circle")
+                        Label(mono.error == nil ? "下载 Wine Mono" : "Try again", systemImage: "arrow.down.circle")
                     }
                 }
             }

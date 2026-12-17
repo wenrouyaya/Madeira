@@ -2617,7 +2617,7 @@ struct HardwareInputSettings: View {
                         Image(systemName: "computermouse")
                             .font(.system(size: 13))
                             .foregroundColor(.secondary)
-                            .accessibilityLabel("Mouse sensitivity")
+                            .accessibilityLabel("鼠标灵敏度")
                         Slider(value: $input.sensMouse, in: 0.10...8.0)
                         Text(String(format: "%.2f", input.sensMouse))
                             .font(.system(size: 12, design: .monospaced))
@@ -2658,7 +2658,7 @@ struct HardwareInputSettings: View {
                 .cornerRadius(6)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(hw.pointerLocked ? "Unlock pointer (Ctrl+Alt+P)" : "Lock pointer (Ctrl+Alt+P)")
+        .accessibilityLabel(hw.pointerLocked ? "解锁指针（Ctrl+Alt+P）" : "锁定指针（Ctrl+Alt+P）")
     }
 
     /// The one thing the app cannot do for the user: on iPhone every pointer
@@ -2679,7 +2679,7 @@ struct HardwareInputSettings: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Dismiss")
+            .accessibilityLabel("关闭")
         }
     }
 }

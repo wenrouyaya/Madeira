@@ -66,7 +66,7 @@ struct ItchGamesSection: View {
         let collapsible = SteamGamesSection.collapsible
         VStack(alignment: .leading, spacing: 14) {
             LibrarySectionHeader(title: "itch.io", count: mine.count, collapsed: collapsible ? $hidden : nil) {
-                if itch.refreshing { ProgressView().accessibilityLabel("Refreshing itch.io library") }
+                if itch.refreshing { ProgressView().accessibilityLabel("正在刷新 itch.io 游戏库") }
             }
             if !(hidden && collapsible) {
                 if !itch.signedIn {
@@ -87,8 +87,8 @@ struct ItchGamesSection: View {
                 if !mine.isEmpty {
                     LibraryCells(items: mine, layout: layout, width: width) { item, list, dense in cell(item, list: list, dense: dense) }
                 } else if itch.signedIn && !itch.refreshing && others.isEmpty && search.isEmpty {
-                    Text(itch.libraryUpdated == nil ? "Pull down to load your itch.io library."
-                         : "No Windows games yet. Games you buy or claim on itch.io show here, and so do the games in your itch.io collections. For a free game, use Find a game.")
+                    Text(itch.libraryUpdated == nil ? "下拉以载入你的 itch.io 游戏库。"
+                         : "还没有 Windows 游戏。你在 itch.io 购买或领取的游戏会显示在这里，itch.io 收藏集中的游戏也会显示。如需免费游戏，请使用「查找游戏」。")
                         .foregroundStyle(.secondary)
                 }
                 if itch.signedIn {
@@ -118,7 +118,7 @@ struct ItchGamesSection: View {
                                 .rotationEffect(.degrees(showUninstalled ? 90 : 0)).foregroundStyle(.secondary)
                         }.contentShape(Rectangle()).frame(minHeight: 44)
                     }.buttonStyle(.plain)
-                        .accessibilityValue(showUninstalled ? "Shown" : "Hidden")
+                        .accessibilityValue(showUninstalled ? "显示" : "隐藏")
                     if showUninstalled {
                         LibraryCells(items: others, layout: layout, width: width) { item, list, dense in cell(item, list: list, dense: dense) }
                     }
@@ -249,7 +249,7 @@ struct ItchGameCell: View {
         if let download {
             badge(ItchDownloadStatus.state(download))
         } else if item.installed != nil, let entry {
-            LibraryBadges(entry: entry, note: itch.updateAvailable(item.id) ? "Update" : item.installed?.setup != nil ? "Installer" : nil)
+            LibraryBadges(entry: entry, note: itch.updateAvailable(item.id) ? "可更新" : item.installed?.setup != nil ? "Installer" : nil)
                 .foregroundStyle(.secondary)
         } else if item.installed == nil {
             badge("Not installed")
@@ -288,10 +288,10 @@ struct ItchDownloadStatus: View {
 
     static func state(_ download: ItchLibrary.Download) -> String {
         switch download.state {
-        case .queued: return "Waiting"
-        case .active: return download.progress.phase == .unpacking ? "Unpacking" : "Downloading \(Int(download.progress.fraction * 100))%"
-        case .paused: return "Paused"
-        case .failed: return "Download failed"
+        case .queued: return "等待中"
+        case .active: return download.progress.phase == .unpacking ? "正在解压" : "正在下载 \(Int(download.progress.fraction * 100))%"
+        case .paused: return "已暂停"
+        case .failed: return "下载失败"
         }
     }
 
@@ -305,19 +305,19 @@ struct ItchDownloadStatus: View {
     private var caption: String {
         let p = download.progress
         switch download.state {
-        case .queued: return "Waiting for the other itch.io download to finish…"
-        case .paused: return p.totalBytes > 0 ? "Paused at \(Int(p.fraction * 100))%" : "Paused"
+        case .queued: return "正在等待另一个 itch.io 下载完成…"
+        case .paused: return p.totalBytes > 0 ? "已暂停于 \(Int(p.fraction * 100))%" : "已暂停"
         case .failed(let message): return message
         case .active:
             switch p.phase {
-            case .preparing: return "Finding the game's Windows download…"
-            case .unpacking: return p.totalBytes > 0 ? "Unpacking… \(Int(p.fraction * 100))%" : "Unpacking…"
+            case .preparing: return "正在查找游戏的 Windows 下载…"
+            case .unpacking: return p.totalBytes > 0 ? "正在解压… \(Int(p.fraction * 100))%" : "Unpacking…"
             case .downloading:
-                var parts = ["\(Int(p.fraction * 100))%", "\(itchBytes(p.doneBytes)) of \(itchBytes(p.totalBytes))"]
+                var parts = ["\(Int(p.fraction * 100))%", "\(itchBytes(p.doneBytes)) / \(itchBytes(p.totalBytes))"]
                 if p.bytesPerSecond > 0 {
                     parts.append("\(itchBytes(UInt64(p.bytesPerSecond)))/s")
                     let left = Double(p.totalBytes - min(p.doneBytes, p.totalBytes)) / p.bytesPerSecond
-                    if left.isFinite, left > 60 { parts.append("about \(Int(left / 60) + 1) min left") }
+                    if left.isFinite, left > 60 { parts.append("剩余约 \(Int(left / 60) + 1) 分钟") }
                 }
                 return parts.joined(separator: " · ")
             }
@@ -369,7 +369,7 @@ struct ItchGameSheet: View {
                                 if upload.size > 0 { LabeledContent("Download size", value: ByteCountFormatter.string(fromByteCount: upload.size, countStyle: .file)) }
                                 if upload.demo { Text("itch.io only offers a demo of this game for Windows.").font(.caption).foregroundStyle(.secondary) }
                                 if [".exe", ".msi"].contains(where: { upload.filename.lowercased().hasSuffix($0) }) {
-                                    Text("If this file is an installer, Play runs it once in the Wine desktop, into C:\\itch; after that, Play starts the game.")
+                                    Text("如果此文件是安装程序，「开始游戏」会先在 Wine 桌面中运行一次，安装到 C:\\itch；之后「开始游戏」将直接启动游戏。")
                                         .font(.caption).foregroundStyle(.secondary)
                                 }
                             case .unavailable(let reason):
@@ -388,7 +388,7 @@ struct ItchGameSheet: View {
                         if item.installed == nil, itch.downloads[gameID] == nil, itch.added.contains(where: { $0.id == gameID }) {
                             Button("Remove from this library", role: .destructive) { itch.removeAdded(gameID); dismiss() }
                         }
-                        Text("Games download directly from itch.io with your account into C:\\itch. Keep Madeira open while it downloads: in the background iOS allows only a short time, then the download pauses and continues when you return. A download also pauses while a game is running.")
+                        Text("游戏会使用你的账户直接从 itch.io 下载到 C:\\itch。下载期间请保持 Madeira 打开：在后台时 iOS 只允许运行很短时间，之后下载会暂停，回到 App 后继续。游戏运行时下载也会暂停。")
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                 } else {
@@ -411,9 +411,9 @@ struct ItchGameSheet: View {
         if let download = itch.downloads[gameID] {
             switch download.state {
             case .active, .queued:
-                Button { itch.pause(gameID) } label: { steamActionLabel("Pause", symbol: "pause.fill") }.buttonStyle(.bordered)
+                Button { itch.pause(gameID) } label: { steamActionLabel("暂停", symbol: "pause.fill") }.buttonStyle(.bordered)
             case .paused:
-                Button { itch.install(gameID) } label: { steamActionLabel("Resume", symbol: "arrow.down.circle.fill") }.buttonStyle(.borderedProminent)
+                Button { itch.install(gameID) } label: { steamActionLabel("继续", symbol: "arrow.down.circle.fill") }.buttonStyle(.borderedProminent)
             case .failed:
                 Button { itch.install(gameID) } label: { steamActionLabel("Try again", symbol: "arrow.clockwise") }.buttonStyle(.borderedProminent)
             }
@@ -424,12 +424,12 @@ struct ItchGameSheet: View {
             } label: {
                 HStack(spacing: 10) {
                     Image(systemName: installed.setup != nil ? "shippingbox.fill" : "play.fill")
-                    Text(installed.setup != nil ? "Run installer" : "Open").fontWeight(.semibold)
+                    Text(installed.setup != nil ? "运行安装程序" : "Open").fontWeight(.semibold)
                 }.frame(minWidth: 100, minHeight: 30)
             }.buttonStyle(.borderedProminent)
         } else if item.owned != nil {
             Button { itch.install(gameID) } label: {
-                steamActionLabel(itch.hasPartialDownload(gameID) ? "Resume download" : "Install", symbol: "arrow.down.circle.fill")
+                steamActionLabel(itch.hasPartialDownload(gameID) ? "Resume download" : "安装", symbol: "arrow.down.circle.fill")
             }.buttonStyle(.borderedProminent).disabled(!itch.signedIn)
         }
     }
@@ -475,11 +475,11 @@ struct ItchEntrySection: View {
             Text("itch.io")
         } footer: {
             Text(record?.setup != nil
-                 ? "Play runs this game's installer in the Wine desktop. Once it has installed the game, Madeira switches Play to the game's own program."
-                 : "The game starts its own program in Wine. If Madeira picked the wrong program, change it in Launch.")
+                 ? "「开始游戏」会在 Wine 桌面中运行此游戏的安装程序。安装完成后，Madeira 会把「开始游戏」切换为游戏本身的程序。"
+                 : "游戏会在 Wine 中启动自己的程序。如果 Madeira 选错了程序，请在「启动」中更改。")
         }
         .task(id: id) { await itch.loadChoice(id, force: true) }
-        .confirmationDialog("Uninstall \(entry.title)? Its downloaded files are deleted from this device. Saves stored elsewhere are kept.",
+        .confirmationDialog("要卸载 \(entry.title) 吗？它已下载的文件将从此设备删除，存放在其他位置的存档会保留。",
                             isPresented: $confirmUninstall, titleVisibility: .visible) {
             Button("Uninstall", role: .destructive) {
                 itch.uninstall(id)
@@ -511,7 +511,7 @@ struct ItchFindView: View {
                         .textInputAutocapitalization(.never).autocorrectionDisabled()
                         .submitLabel(.search).onSubmit(run)
                     Button { run() } label: {
-                        HStack { Label(ItchLibrary.isLink(text) ? "Open this link" : "Search itch.io", systemImage: "magnifyingglass"); if busy { Spacer(); ProgressView() } }
+                        HStack { Label(ItchLibrary.isLink(text) ? "打开此链接" : "搜索 itch.io", systemImage: "magnifyingglass"); if busy { Spacer(); ProgressView() } }
                     }.disabled(busy || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 } footer: {
                     Text("Free games (and pay-what-you-want ones) install without buying. A paid game needs buying on itch.io first; it then shows in the library by itself, as do the games in your itch.io collections.")
@@ -540,7 +540,7 @@ struct ItchFindView: View {
             }.frame(width: 63, height: 50).clipShape(RoundedRectangle(cornerRadius: 6))
             VStack(alignment: .leading, spacing: 3) {
                 Text(game.title).font(.headline).lineLimit(2)
-                Text([game.author, inLibrary != nil ? "In your library" : free ? "Free" : "Paid"]
+                Text([game.author, inLibrary != nil ? "已在游戏库中" : free ? "免费" : "付费"]
                         .compactMap { $0 }.joined(separator: " · "))
                     .font(.caption).foregroundStyle(.secondary)
             }
@@ -583,7 +583,7 @@ struct ItchSettingsSection: View {
     var body: some View {
         Section {
             if itch.signedIn {
-                LabeledContent("Signed in as", value: itch.accountName ?? "itch.io account")
+                LabeledContent("Signed in as", value: itch.accountName ?? "itch.io 账户")
                 Button("Sign out of itch.io", role: .destructive) { confirmSignOut = true }
             } else {
                 Button { showSignIn = true } label: { Label("Sign in to itch.io", systemImage: "person.crop.circle.badge.plus") }

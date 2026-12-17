@@ -68,73 +68,73 @@ enum SteamError: LocalizedError, Equatable {
         case .authenticationFailed(let reason):
             return reason
         case .invalidCredentials:
-            return "The account name or password is incorrect."
+            return "账户名或密码不正确。"
         case .rateLimited:
-            return "Too many attempts. Please try again later."
+            return "尝试次数过多，请稍后再试。"
         case .accountDisabled:
-            return "This Steam account has been disabled"
+            return "此 Steam 账户已被停用"
         case .rsaKeyFetchFailed:
-            return "Failed to fetch RSA public key for password encryption"
+            return "无法获取用于加密密码的 RSA 公钥"
         case .qrCodeExpired:
-            return "QR code has expired. Please try again."
+            return "二维码已过期，请重试。"
         case .authSessionExpired:
-            return "The sign-in request expired. Start again."
+            return "登录请求已过期，请重新开始。"
         case .protobufError(let detail):
-            return "Protocol buffer error: \(detail)"
+            return "Protocol Buffer 错误：\(detail)"
         case .noServersAvailable:
-            return "No Steam servers are available."
+            return "没有可用的 Steam 服务器。"
         case .connectionFailed(let reason):
-            return "Connection failed: \(reason)"
+            return "连接失败：\(reason)"
         case .transportFailed(let domain, let code):
             if domain == NSURLErrorDomain {
                 switch URLError.Code(rawValue: code) {
                 case .secureConnectionFailed:
-                    return "Steam could not make a secure connection (\(code)). Check your network or VPN and try again."
+                    return "Steam 无法建立安全连接（\(code)）。请检查网络或 VPN 后重试。"
                 case .serverCertificateHasBadDate, .serverCertificateUntrusted, .serverCertificateHasUnknownRoot, .serverCertificateNotYetValid:
-                    return "Steam could not verify the server certificate (\(code)). Check your device's date and network settings."
+                    return "Steam 无法验证服务器证书（\(code)）。请检查设备的日期和网络设置。"
                 case .clientCertificateRejected, .clientCertificateRequired:
-                    return "Steam requested or rejected a client certificate (\(code)). Check your network or VPN settings."
+                    return "Steam 请求或拒绝了客户端证书（\(code)）。请检查网络或 VPN 设置。"
                 default: break
                 }
             }
-            return "Steam connection failed (\(domain), \(code))."
+            return "Steam 连接失败（\(domain)，\(code)）。"
         case .connectionTimeout:
-            return "Steam did not respond in time. Check your internet connection and try again."
+            return "Steam 未及时响应。请检查网络连接后重试。"
         case .disconnected:
-            return "Disconnected from Steam."
+            return "已与 Steam 断开连接。"
         case .logonDenied(let code):
             return SteamError.signInExpiredCodes.contains(code)
-                ? "Your Steam sign-in is no longer valid. Sign in again."
-                : "Steam refused the connection (code \(code)). Try again later."
+                ? "你的 Steam 登录已失效，请重新登录。"
+                : "Steam 拒绝了连接（代码 \(code)），请稍后再试。"
         case .invalidMessage:
-            return "Received an invalid message from Steam."
+            return "收到了来自 Steam 的无效消息。"
         case .appInfoNotFound(let appID):
-            return "Steam has no information for app \(appID)."
+            return "Steam 没有应用 \(appID) 的信息。"
         case .depotNotFound:
-            return "Steam has no Windows download for this game."
+            return "Steam 上没有这款游戏的 Windows 版下载。"
         case .manifestFetchFailed(let reason):
-            return "Could not read the game's file list: \(reason)"
+            return "无法读取游戏的文件列表：\(reason)"
         case .chunkDownloadFailed(let reason):
-            return "Download failed: \(reason)"
+            return "下载失败：\(reason)"
         case .contentHTTP(let status):
-            return "Download failed: Content server returned HTTP \(status)."
+            return "下载失败：内容服务器返回 HTTP \(status)。"
         case .contentRefused(let status):
-            return "Steam's download servers would not hand out this game's file list (HTTP \(status)), even after Madeira asked Steam for new download permission. Wait a few minutes and tap Try again; downloaded parts are kept. If it keeps happening, check that the game still shows in your Steam library and send Madeira's log."
+            return "即使 Madeira 已向 Steam 重新申请下载权限，Steam 的下载服务器仍不提供这款游戏的文件列表（HTTP \(status)）。请等几分钟后轻点「重试」，已下载的部分会保留。如果问题持续出现，请确认这款游戏仍在你的 Steam 库中，并发送 Madeira 的日志。"
         case .decryptionFailed(let reason):
-            return "Decryption failed: \(reason)"
+            return "解密失败：\(reason)"
         case .decompressionFailed:
-            return "Failed to decompress downloaded data."
+            return "无法解压下载的数据。"
         case .chunkDecodeFailed(let format):
-            return "Part of the game could not be decoded (\(format)). Try again; downloaded parts are kept."
+            return "游戏的部分内容无法解码（\(format)）。请重试，已下载的部分会保留。"
         case .checksumMismatch:
-            return "A downloaded part failed its checksum."
+            return "有一个已下载的部分未通过校验。"
         case .depotKeyNotFound:
-            return "Steam did not allow this account to download the game's files. Check that the account owns it."
+            return "Steam 不允许此账户下载这款游戏的文件。请确认该账户拥有这款游戏。"
         case .insufficientDiskSpace(let needed, let available):
-            return String(format: "Not enough free space: the download needs %.1f GB and %.1f GB is available.",
+            return String(format: "可用空间不足：下载需要 %.1f GB，当前可用 %.1f GB。",
                           Double(needed) / 1_000_000_000, Double(available) / 1_000_000_000)
         case .betaCodeNeeded(let branch):
-            return "The \(branch) version needs a beta code Steam accepts. Enter it under Game details › Steam › Version, or pick another version."
+            return "\(branch) 版本需要 Steam 认可的测试版代码。请在「游戏详情 › Steam › 版本」中输入，或选择其他版本。"
         }
     }
 }

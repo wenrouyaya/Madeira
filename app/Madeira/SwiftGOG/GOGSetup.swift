@@ -97,15 +97,15 @@ enum GOGSetup {
         var seen = Set<String>()
         for id in ids where seen.insert(id.lowercased()).inserted {
             guard let d = repository.first(where: { $0.id.caseInsensitiveCompare(id) == .orderedSame }) else {
-                plan.notes.append(GOGSetupNote(id: id, name: id, note: "Not in GOG's list of redistributables"))
+                plan.notes.append(GOGSetupNote(id: id, name: id, note: "不在 GOG 的运行库列表中"))
                 continue
             }
             if d.id.caseInsensitiveCompare(directX) == .orderedSame {
-                plan.notes.append(GOGSetupNote(id: d.id, name: d.name, note: "Not needed: Madeira has its own DirectX"))
+                plan.notes.append(GOGSetupNote(id: d.id, name: d.name, note: "无需安装：Madeira 自带 DirectX"))
             } else if visualCpp2015Plus(d.id) {
-                plan.notes.append(GOGSetupNote(id: d.id, name: d.name, note: "Not needed: Madeira includes the Visual C++ 2015-2022 runtime"))
+                plan.notes.append(GOGSetupNote(id: d.id, name: d.name, note: "无需安装：Madeira 已包含 Visual C++ 2015-2022 运行库"))
             } else if dotNetFramework.contains(d.id) {
-                plan.notes.append(GOGSetupNote(id: d.id, name: d.name, note: "Skipped: .NET Framework installers do not run in Madeira"))
+                plan.notes.append(GOGSetupNote(id: d.id, name: d.name, note: "已跳过：.NET Framework 安装程序无法在 Madeira 中运行"))
             } else if d.executable.isEmpty {
                 plan.download.append(d)   // files the game uses from its folder
             } else if d.isProgram || (d.isPackage && hasMsiexec) {
@@ -113,8 +113,8 @@ enum GOGSetup {
                 plan.run.append(GOGSetupProgram(id: d.id, name: d.name, executable: d.executable, arguments: d.arguments))
             } else {
                 plan.notes.append(GOGSetupNote(id: d.id, name: d.name,
-                                               note: d.isPackage ? "Skipped: needs Windows Installer, which this build does not include"
-                                                                 : "Skipped: its installer is not a program"))
+                                               note: d.isPackage ? "已跳过：需要 Windows Installer，而此版本未包含"
+                                                                 : "已跳过：其安装程序不是可执行程序"))
             }
         }
         return plan

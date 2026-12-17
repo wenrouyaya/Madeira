@@ -39,11 +39,11 @@ enum SteamGamesRules {
             case .notInstalled: return "Not installed"
             case .partlyInstalled: return "Not fully installed"
             case .installed: return nil
-            case .updateAvailable: return "Update"
-            case .queued: return "Waiting"
-            case .downloading(let percent): return "Downloading \(percent)%"
-            case .paused: return "Paused"
-            case .failed: return "Download failed"
+            case .updateAvailable: return "可更新"
+            case .queued: return "等待中"
+            case .downloading(let percent): return "下载中 \(percent)%"
+            case .paused: return "已暂停"
+            case .failed: return "下载失败"
             }
         }
 
@@ -157,10 +157,10 @@ enum SteamGamesRules {
     /// Why Play is not offered yet, or nil when Dock can be asked to start the game.
     /// Valve's client still decides at launch.
     static func blocker(installed: Bool, client: Bool, signedIn: Bool, updating: Bool = false) -> String? {
-        if !installed { return "Steam does not list this game as fully installed yet." }
-        if updating { return "This game is being downloaded. Play is available when it is done." }
-        if !client { return "Madeira Dock needs Valve's client components. Download them in Settings › Steam › Madeira Dock." }
-        if !signedIn { return "Sign in to Steam in Settings › Steam to play." }
+        if !installed { return "Steam 尚未将此游戏列为完整安装。" }
+        if updating { return "此游戏正在下载，下载完成后即可开玩。" }
+        if !client { return "Madeira Dock 需要 Valve 的客户端组件。请在「设置 › Steam › Madeira Dock」中下载。" }
+        if !signedIn { return "请在「设置 › Steam」中登录 Steam 后再玩。" }
         return nil
     }
 
@@ -343,9 +343,9 @@ enum SteamDirectStart {
     /// Why Play is not offered for "The game" yet, or nil. No Steam client or sign-in
     /// is involved; the game's own program must be chosen.
     static func blocker(installed: Bool, program: String?, updating: Bool = false) -> String? {
-        if !installed { return "Steam does not list this game as fully installed yet." }
-        if updating { return "This game is being downloaded. Play is available when it is done." }
-        if (program ?? "").isEmpty { return "Choose the program to start in Game details › Steam › Program." }
+        if !installed { return "Steam 尚未将此游戏列为完整安装。" }
+        if updating { return "此游戏正在下载，下载完成后即可开玩。" }
+        if (program ?? "").isEmpty { return "请在「游戏详情 › Steam › 程序」中选择要启动的程序。" }
         return nil
     }
 }
@@ -545,7 +545,7 @@ struct SteamGamesSection: View {
                     if part != .notInstalled {
                     LibrarySectionHeader(title: "Steam", count: installed.count,
                                          collapsed: collapsible ? $hideInstalled : nil) {
-                        if steam.refreshing { ProgressView().accessibilityLabel("Refreshing Steam library") }
+                        if steam.refreshing { ProgressView().accessibilityLabel("正在刷新 Steam 游戏库") }
                         // The Workshop area: every installed game's Workshop items (SteamWorkshop.swift).
                         if SteamOwnedLibrary.workshopEnabled && signedIn && !installed.isEmpty {
                             Button { showWorkshop = true } label: {
@@ -570,7 +570,7 @@ struct SteamGamesSection: View {
                     if let waiting = steam.cloudWaitingFor {
                         HStack(spacing: 8) {
                             ProgressView()
-                            Text("Syncing \(model.games.first { $0.id == waiting }?.name ?? "the game")'s Steam Cloud saves, then starting it…")
+                            Text("正在同步 \(model.games.first { $0.id == waiting }?.name ?? "the game") 的 Steam Cloud 存档，随后启动…")
                         }.font(.footnote).foregroundStyle(.secondary)
                     }
                     if hideInstalled && collapsible {
@@ -580,8 +580,8 @@ struct SteamGamesSection: View {
                             cell(item, list: list, dense: dense)
                         }
                     } else if signedIn && !steam.refreshing && groups.notInstalled.isEmpty && search.isEmpty {
-                        Text(steam.libraryUpdated == nil ? "Pull down to load your Steam library."
-                             : "No Windows games were found in this Steam library.").foregroundStyle(.secondary)
+                        Text(steam.libraryUpdated == nil ? "下拉以加载你的 Steam 游戏库。"
+                             : "此 Steam 游戏库中没有找到 Windows 游戏。").foregroundStyle(.secondary)
                     }
                     }
                     if part != .installed && signedIn && !groups.notInstalled.isEmpty {
@@ -596,7 +596,7 @@ struct SteamGamesSection: View {
                                     .rotationEffect(.degrees(showUninstalled ? 90 : 0)).foregroundStyle(.secondary)
                             }.contentShape(Rectangle()).frame(minHeight: 44)
                         }.buttonStyle(.plain)
-                            .accessibilityValue(showUninstalled ? "Shown" : "Hidden")
+                            .accessibilityValue(showUninstalled ? "显示" : "隐藏")
                         if showUninstalled {
                             LibraryCells(items: groups.notInstalled, layout: layout, width: width) { item, list, dense in
                                 cell(item, list: list, dense: dense)
@@ -899,39 +899,39 @@ struct SteamDownloadStatus: View {
         let p = download.progress
         guard case .active = download.state, p.phase == .downloading else { return nil }
         if let pc = p.pcName {
-            if p.pcDropped { return Label("From Steam's servers (\(pc) stopped answering)", systemImage: "cloud") }
-            let sent = p.pcBytes > 0 ? " · \(formatBytes(Int64(p.pcBytes))) so far" : ""
-            return Label("From \(pc) on this network\(sent)", systemImage: "desktopcomputer")
+            if p.pcDropped { return Label("来自 Steam 服务器（\(pc) 已停止响应）", systemImage: "cloud") }
+            let sent = p.pcBytes > 0 ? " · 已传输 \(formatBytes(Int64(p.pcBytes)))" : ""
+            return Label("来自本网络中的 \(pc)\(sent)", systemImage: "desktopcomputer")
         }
-        return Label("From Steam's servers", systemImage: "cloud")
+        return Label("来自 Steam 服务器", systemImage: "cloud")
     }
     private var caption: String {
         let p = download.progress
         switch download.state {
-        case .queued: return "Waiting to start…"
-        case .paused: return p.totalBytes > 0 ? "Paused at \(Int(p.fraction * 100))%" : "Paused"
+        case .queued: return "等待开始…"
+        case .paused: return p.totalBytes > 0 ? "已暂停于 \(Int(p.fraction * 100))%" : "已暂停"
         case .failed(let message): return message
         case .active:
             switch p.phase {
             case .preparing:
                 switch p.step {
-                case .start: return "Preparing download…"
-                case .fileList: return "Getting the game's file list from Steam…"
-                case .files: return "Looking over the game's files…"
+                case .start: return "正在准备下载…"
+                case .fileList: return "正在从 Steam 获取游戏文件列表…"
+                case .files: return "正在检查游戏文件…"
                 }
             case .checking:
                 let done = p.checkTotal > 0 ? Int(Double(p.checkDone) / Double(p.checkTotal) * 100) : 0
-                return "Checking files already there: \(done)% · \(formatBytes(Int64(p.checkDone))) of \(formatBytes(Int64(p.checkTotal)))"
+                return "正在检查已有文件：\(done)% · \(formatBytes(Int64(p.checkDone)))/\(formatBytes(Int64(p.checkTotal)))"
             case .finishing: return "Finishing…"
             case .downloading:
-                var parts = ["\(Int(p.fraction * 100))%", "\(formatBytes(Int64(p.doneBytes))) of \(formatBytes(Int64(p.totalBytes)))"]
+                var parts = ["\(Int(p.fraction * 100))%", "\(formatBytes(Int64(p.doneBytes)))/\(formatBytes(Int64(p.totalBytes)))"]
                 // Files already on the drive are checked, not downloaded again.
-                if p.reusedBytes > 0 { parts.append("\(formatBytes(Int64(p.reusedBytes))) already there") }
+                if p.reusedBytes > 0 { parts.append("已有 \(formatBytes(Int64(p.reusedBytes)))") }
                 if p.bytesPerSecond > 0 {
                     parts.append("\(formatBytes(Int64(p.bytesPerSecond)))/s")
                     let left = Double(p.totalBytes - min(p.doneBytes, p.totalBytes)) / p.bytesPerSecond
                     // Unknown while files on the drive are still being checked.
-                    if left.isFinite, left > 60, p.reusedBytes == 0 { parts.append("about \(Int(left / 60) + 1) min left") }
+                    if left.isFinite, left > 60, p.reusedBytes == 0 { parts.append("约剩 \(Int(left / 60) + 1) 分钟") }
                 }
                 return parts.joined(separator: " · ")
             }
@@ -967,7 +967,7 @@ struct SteamGameLanguagePicker: View {
         let options = SteamLanguage.all.filter { supported.isEmpty || supported.contains($0.code) || $0.code == current }
         Picker("Game language", selection: Binding(get: { current ?? "" },
                                                    set: { choices.choose(appID, $0.isEmpty ? nil : $0) })) {
-            Text("Default (\(SteamLanguage.name(SteamLanguage.download)))").tag("")
+            Text("默认（\(SteamLanguage.name(SteamLanguage.download))）").tag("")
             ForEach(options, id: \.code) { Text($0.name).tag($0.code) }
         }
         .pickerStyle(.navigationLink)
@@ -1052,7 +1052,7 @@ struct SteamBranchPicker: View {
 
     /// "public" reads as Steam's own label; a beta shows its description when it has one.
     static func label(_ branch: SteamAppInfo.Branch) -> String {
-        if branch.name == SteamAppInfo.publicBranch { return "Public (default)" }
+        if branch.name == SteamAppInfo.publicBranch { return "公开（默认）" }
         return branch.description.isEmpty ? branch.name : "\(branch.name) – \(branch.description.prefix(60))"
     }
 
@@ -1060,14 +1060,14 @@ struct SteamBranchPicker: View {
         let installed = installedBranch ?? SteamAppInfo.publicBranch
         if installedBranch != nil, current != installed {
             return current == SteamAppInfo.publicBranch
-                ? "Installed: \(installed). Download below goes back to the public build."
-                : "Installed: \(installed == SteamAppInfo.publicBranch ? "public" : installed). Download below switches to \(current)."
+                ? "已安装：\(installed)。下方的下载将恢复为公开版本。"
+                : "已安装：\(installed == SteamAppInfo.publicBranch ? "public" : installed)。下方的下载将切换到 \(current)。"
         }
         guard current != SteamAppInfo.publicBranch else { return nil }
         if branches.contains(where: { $0.name == current && $0.passwordRequired }), SteamBranch.code(appID) == nil {
-            return "This beta needs its beta code."
+            return "此测试版需要测试版代码。"
         }
-        return "A beta build: it can be unstable, and its saves may not work on the public build."
+        return "测试版本：可能不稳定，其存档也可能无法在公开版本上使用。"
     }
 
     private func check() {
@@ -1080,9 +1080,9 @@ struct SteamBranchPicker: View {
             if let problem {
                 codeResult = problem
             } else if opened.isEmpty {
-                codeResult = "Steam did not accept that code for this game."
+                codeResult = "Steam 不接受此游戏的这个代码。"
             } else {
-                codeResult = "Opened: " + opened.joined(separator: ", ") + "."
+                codeResult = "已开启：" + opened.joined(separator: ", ") + "."
                 if opened.count == 1 { choices.choose(appID, opened[0]) } else { choices.changed() }
             }
         }
@@ -1118,7 +1118,7 @@ struct SteamDLCRows: View {
         let off = SteamDLC.off(appID)
         ForEach(steam.game(appID)?.dlc ?? []) { dlc in
             if dlc.depots.isEmpty {
-                LabeledContent(dlc.name, value: "No download")
+                LabeledContent(dlc.name, value: "无需下载")
             } else {
                 Toggle(isOn: Binding(get: { !off.contains(dlc.id) }, set: { choices.set(dlc.id, on: $0, for: appID) })) {
                     VStack(alignment: .leading, spacing: 2) {
@@ -1135,11 +1135,11 @@ struct SteamDLCRows: View {
     /// installed game, whether the install record has it (by its depots or
     /// by `dlcappid`, with the recorded size).
     private func detail(_ dlc: SteamOwnedDLC) -> String {
-        let size = dlc.downloadBytes > 0 ? "About " + formatBytes(Int64(clamping: dlc.downloadBytes)) : nil
+        let size = dlc.downloadBytes > 0 ? "约 " + formatBytes(Int64(clamping: dlc.downloadBytes)) : nil
         guard let installedDepots else { return size ?? "" }
-        if let bytes = installedDLC[dlc.id] { return bytes > 0 ? "Installed, " + formatBytes(bytes) : "Installed" }
+        if let bytes = installedDLC[dlc.id] { return bytes > 0 ? "已安装，" + formatBytes(bytes) : "Installed" }
         if Set(dlc.depots).isSubset(of: installedDepots) { return "Installed" }
-        return size.map { $0 + ", not installed" } ?? "Not installed"
+        return size.map { $0 + "，未安装" } ?? "Not installed"
     }
 }
 
@@ -1208,10 +1208,10 @@ struct SteamGameSheet: View {
                         if item.installed == nil { SteamBranchPicker(appID: appID) }
                         if item.installed == nil, let game = steam.game(appID) {
                             if let bytes = game.downloadBytes {
-                                LabeledContent("Download size", value: "About " + formatBytes(Int64(clamping: bytes)))
+                                LabeledContent("Download size", value: "约 " + formatBytes(Int64(clamping: bytes)))
                             }
                             if let bytes = game.installBytes {
-                                LabeledContent("Size on this device", value: "About " + formatBytes(Int64(clamping: bytes)))
+                                LabeledContent("Size on this device", value: "约 " + formatBytes(Int64(clamping: bytes)))
                             }
                             if game.downloadBytes == nil && game.installBytes == nil {
                                 Text("Steam states no size for this game. Refresh your Steam library to read it again.")
@@ -1257,7 +1257,7 @@ struct SteamGameSheet: View {
         }
     }
 
-    static let downloadNote = "Games download directly from Steam with your account, to this iPhone or to the drive picked under Install on. You can leave Madeira while it downloads: on iOS 26 and later iOS shows the download's progress and keeps it going; on earlier versions it pauses after a short while and continues when you return. A download pauses while a game is running and continues afterwards."
+    static let downloadNote = "游戏会用你的账户直接从 Steam 下载到这台 iPhone，或下载到「安装位置」中选择的硬盘。下载时你可以离开 Madeira：在 iOS 26 及更高版本上，iOS 会显示下载进度并让下载继续；在更早的版本上，下载会在一小段时间后暂停，回到 App 时继续。游戏运行时下载会暂停，结束后继续。"
 
     @ViewBuilder private func primaryAction(_ item: SteamGamesRules.Item) -> some View {
         if let installed = item.installed {
@@ -1271,10 +1271,10 @@ struct SteamGameSheet: View {
         } else if let download = steam.downloads[appID] {
             switch download.state {
             case .active, .queued:
-                Button { steam.pause(appID) } label: { steamActionLabel("Pause", symbol: "pause.fill") }
+                Button { steam.pause(appID) } label: { steamActionLabel("暂停", symbol: "pause.fill") }
                     .buttonStyle(.bordered)
             case .paused:
-                Button { steam.install(appID) } label: { steamActionLabel("Resume", symbol: "arrow.down.circle.fill") }
+                Button { steam.install(appID) } label: { steamActionLabel("继续", symbol: "arrow.down.circle.fill") }
                     .buttonStyle(.borderedProminent)
             case .failed:
                 Button { steam.install(appID) } label: { steamActionLabel("Try again", symbol: "arrow.clockwise") }
@@ -1282,7 +1282,7 @@ struct SteamGameSheet: View {
             }
         } else if item.owned != nil {
             Button { steam.install(appID, library: partial ? nil : target) } label: {
-                steamActionLabel(partial ? "Resume download" : "Install", symbol: "arrow.down.circle.fill")
+                steamActionLabel(partial ? "Resume download" : "安装", symbol: "arrow.down.circle.fill")
             }.buttonStyle(.borderedProminent).disabled(!steam.signedIn)
         }
     }
@@ -1330,10 +1330,10 @@ struct SteamCloudQuitRow: View {
                 case .working(let text):
                     HStack(spacing: 10) { ProgressView(); Text(text).font(.callout) }
                 case .done(let count):
-                    Label(count == 0 ? "Steam Cloud is already up to date. Closing…" : "Uploaded \(count) save\(count == 1 ? "" : "s"). Closing…",
+                    Label(count == 0 ? "Steam Cloud 已是最新。正在关闭…" : "Uploaded \(count) save\(count == 1 ? "" : "s"). Closing…",
                           systemImage: "checkmark.circle.fill").font(.callout).foregroundStyle(.green)
                 case .failed(let message):
-                    Text("Not uploaded, Madeira stays open: \(message)").font(.callout).foregroundStyle(.orange)
+                    Text("未上传，Madeira 保持打开：\(message)").font(.callout).foregroundStyle(.orange)
                 case .conflict(let count):
                     Text("Not uploaded: \(count) save\(count == 1 ? " was" : "s were") also changed in Steam Cloud, by another device or with no record of a sync here. Uploading would replace the cloud's \(count == 1 ? "copy" : "copies").")
                         .font(.callout).foregroundStyle(.orange)
@@ -1374,7 +1374,7 @@ struct SteamCloudSection: View {
     @State private var confirmDevice = false
 
     private static func when(_ seconds: UInt64) -> String {
-        seconds == 0 ? "unknown date" : Date(timeIntervalSince1970: TimeInterval(seconds)).formatted(date: .abbreviated, time: .shortened)
+        seconds == 0 ? "未知日期" : Date(timeIntervalSince1970: TimeInterval(seconds)).formatted(date: .abbreviated, time: .shortened)
     }
     private static func size(_ bytes: UInt64) -> String {
         ByteCountFormatter.string(fromByteCount: Int64(min(bytes, UInt64(Int64.max))), countStyle: .file)
@@ -1402,9 +1402,9 @@ struct SteamCloudSection: View {
             case .checking:
                 HStack(spacing: 10) { ProgressView(); Text("Checking Steam Cloud…").foregroundStyle(.secondary) }
             case .downloading(let done, let total):
-                ProgressView(value: Double(done), total: Double(max(total, 1))) { Text("Downloading \(done) of \(total)") }
+                ProgressView(value: Double(done), total: Double(max(total, 1))) { Text("正在下载 \(done)/\(total)") }
             case .uploading(let done, let total):
-                ProgressView(value: Double(done), total: Double(max(total, 1))) { Text("Uploading \(done) of \(total)") }
+                ProgressView(value: Double(done), total: Double(max(total, 1))) { Text("正在上传 \(done)/\(total)") }
             case .failed(let message):
                 Text(message).font(.callout).foregroundStyle(.orange)
                 Button("Try again") { Task { await steam.syncCloud(appID) } }
@@ -1428,28 +1428,28 @@ struct SteamCloudSection: View {
         if !conflicts.isEmpty {
             let missing = conflicts.filter { $0.kind == .cloudOnly }.count
             Label(missing == conflicts.count ? "\(Self.saves(missing)) synced here before \(missing == 1 ? "is" : "are") missing on this device"
-                  : "\(Self.saves(conflicts.count)) differ between Steam Cloud and this device", systemImage: "exclamationmark.triangle.fill")
+                  : "\(Self.saves(conflicts.count)) 在 Steam Cloud 与本设备之间不一致", systemImage: "exclamationmark.triangle.fill")
                 .foregroundStyle(.orange)
             ForEach(conflicts) { entry in
                 VStack(alignment: .leading, spacing: 3) {
                     Text(entry.name).font(.subheadline.weight(.medium))
-                    Text("Steam Cloud: \(Self.when(entry.cloudTime)) · \(Self.size(entry.cloudSize))\(entry.kind != .cloudOnly && entry.cloudTime > entry.localTime ? " · newer" : "")")
+                    Text("Steam Cloud：\(Self.when(entry.cloudTime)) · \(Self.size(entry.cloudSize))\(entry.kind != .cloudOnly && entry.cloudTime > entry.localTime ? " · newer" : "")")
                         .font(.caption).foregroundStyle(.secondary)
-                    Text(entry.kind == .cloudOnly ? "This device: missing (it was synced here before)"
-                         : "This device: \(Self.when(entry.localTime)) · \(Self.size(entry.localSize))\(entry.localTime > entry.cloudTime ? " · newer" : "")")
+                    Text(entry.kind == .cloudOnly ? "本设备：缺失（之前曾同步到这里）"
+                         : "本设备：\(Self.when(entry.localTime)) · \(Self.size(entry.localSize))\(entry.localTime > entry.cloudTime ? " · newer" : "")")
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }
             Text("Nothing is changed until you choose which to keep.")
                 .font(.caption).foregroundStyle(.secondary)
             Button("Keep the Steam Cloud saves…") { confirmCloud = true }
-                .confirmationDialog("Use the Steam Cloud version of \(Self.saves(conflicts.count)) on this device? This device's copies are saved first, in Files › Madeira › Steam Cloud Backups.",
+                .confirmationDialog("要在本设备上使用 \(Self.saves(conflicts.count)) 的 Steam Cloud 版本吗？本设备的副本会先保存到「文件 › Madeira › Steam Cloud Backups」。",
                                     isPresented: $confirmCloud, titleVisibility: .visible) {
                     Button("Use the Steam Cloud saves", role: .destructive) { Task { await steam.resolveCloud(appID, useCloud: true) } }
                     Button("Cancel", role: .cancel) {}
                 }
             Button("Keep this device's saves…") { confirmDevice = true }
-                .confirmationDialog("Keep this device's version of \(Self.saves(conflicts.count))? Saves that differ replace Steam Cloud's for every device; the cloud's copies are saved first, in Files › Madeira › Steam Cloud Backups. Saves missing on this device stay missing, and Steam Cloud keeps them.",
+                .confirmationDialog("要保留本设备上 \(Self.saves(conflicts.count)) 的版本吗？不一致的存档会在所有设备上替换 Steam Cloud 中的版本；云端副本会先保存到「文件 › Madeira › Steam Cloud Backups」。本设备上缺失的存档仍保持缺失，Steam Cloud 会保留它们。",
                                     isPresented: $confirmDevice, titleVisibility: .visible) {
                     Button("Keep this device's saves", role: .destructive) { Task { await steam.resolveCloud(appID, useCloud: false) } }
                     Button("Cancel", role: .cancel) {}
@@ -1468,12 +1468,12 @@ struct SteamCloudSection: View {
             Text(problem).font(.callout).foregroundStyle(.orange)
         }
         if let last = state.lastDownload, last.files > 0 {
-            Text("Downloaded \(Self.saves(last.files))."
+            Text("已下载 \(Self.saves(last.files))。"
                  + (last.backedUp > 0 ? " \(Self.saves(last.backedUp)) replaced on this device \(last.backedUp == 1 ? "was" : "were") backed up." : ""))
                 .font(.caption).foregroundStyle(.secondary)
         }
         if let last = state.lastUpload, last > 0 {
-            Text("Uploaded \(Self.saves(last)).").font(.caption).foregroundStyle(.secondary)
+            Text("已上传 \(Self.saves(last))。").font(.caption).foregroundStyle(.secondary)
         }
         Button("Sync now") { Task { await steam.syncCloud(appID) } }
     }
@@ -1590,9 +1590,9 @@ struct SteamEntrySection: View {
                 if downloads, download == nil,
                    let wanted = steam.game(appID)?.languageToDownload(recorded: recorded, installedDepots: games.depots[appID] ?? []) {
                     Button { steam.repair(appID) } label: {
-                        Label("Download in \(SteamLanguage.name(wanted))", systemImage: "character.bubble")
+                        Label("下载\(SteamLanguage.name(wanted))版本", systemImage: "character.bubble")
                     }.disabled(!steam.signedIn)
-                    Text("Adds the game's \(SteamLanguage.name(wanted)) content and tells Steam to start it in that language. Files of the current language are kept.")
+                    Text("添加游戏的\(SteamLanguage.name(wanted))内容，并让 Steam 以该语言启动游戏。当前语言的文件会保留。")
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }
@@ -1602,7 +1602,7 @@ struct SteamEntrySection: View {
                 let chosen = SteamBranch.chosen(appID)
                 if download == nil, chosen != installedBranch {
                     Button { steam.install(appID) } label: {
-                        Label(chosen == SteamAppInfo.publicBranch ? "Download the public build" : "Download \(chosen)",
+                        Label(chosen == SteamAppInfo.publicBranch ? "下载公开版本" : "下载 \(chosen)",
                               systemImage: "arrow.triangle.branch")
                     }.disabled(!steam.signedIn)
                     Text("Files that match are kept; only what differs is downloaded. Steam then starts the game on this version.")
@@ -1612,7 +1612,7 @@ struct SteamEntrySection: View {
             if downloads, SteamOwnedLibrary.dlcEnabled, let owned = steam.game(appID)?.dlc, !owned.isEmpty {
                 let installedDepots = games.depots[appID] ?? []
                 let installedDLC = games.installedDLC[appID] ?? [:]
-                DisclosureGroup("Owned DLC (\(owned.count))") {
+                DisclosureGroup("已拥有的 DLC（\(owned.count)）") {
                     SteamDLCRows(appID: appID, installedDepots: installedDepots, installedDLC: installedDLC)
                     Text("A DLC turned off is left out of the next update or repair; its files stay until you uninstall the game.")
                         .font(.caption).foregroundStyle(.secondary)
@@ -1620,7 +1620,7 @@ struct SteamEntrySection: View {
                 if download == nil, let missing = steam.game(appID)?.dlcToDownload(installedDepots: installedDepots, installedDLC: Set(installedDLC.keys)),
                    !missing.isEmpty {
                     Button { steam.repair(appID) } label: {
-                        Label(missing.count == 1 ? "Download DLC: \(missing[0].name)" : "Download \(missing.count) DLC",
+                        Label(missing.count == 1 ? "下载 DLC：\(missing[0].name)" : "下载 \(missing.count) 个 DLC",
                               systemImage: "puzzlepiece.extension")
                     }.disabled(!steam.signedIn)
                     Text("Adds the DLC's files to the game. The game's own files are checked and kept, so this takes a little longer than the DLC alone.")
@@ -1672,7 +1672,7 @@ struct SteamEntrySection: View {
         .task(id: "\(entry.steamStart ?? "dock") \(installed?.installed == true) \(download == nil)") { await resolveProgram() }
         .task(id: "\(installed?.installed == true) \(download == nil) \(games.builds[appID] ?? 0)") { await loadDLC() }
         .task(id: appID) { if downloads { await steam.refreshBranches(appID) } }
-        .confirmationDialog("Uninstall \(entry.title)? Its downloaded files are deleted from where it is installed. Saves stored elsewhere are kept.",
+        .confirmationDialog("要卸载 \(entry.title) 吗？其已下载的文件将从安装位置删除，存放在其他位置的存档会保留。",
                             isPresented: $confirmUninstall, titleVisibility: .visible) {
             Button("Uninstall", role: .destructive) {
                 if let installed { steam.uninstall(installed) }

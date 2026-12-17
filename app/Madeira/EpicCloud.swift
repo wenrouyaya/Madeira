@@ -117,7 +117,7 @@ import SwiftUI
     private func context(_ app: String) async throws -> Context? {
         guard let record = EpicLibrary.shared.installed[app] else { return nil }
         guard EpicLibrary.shared.downloads[app] == nil else {
-            throw EpicContentError.invalid("Finish or cancel this game's download before you sync saves.")
+            throw EpicContentError.invalid("同步存档前，请先完成或取消这款游戏的下载。")
         }
         let session = try await EpicAPI.shared.validSession()
         let token = session.accessToken, account = session.accountID
@@ -131,12 +131,12 @@ import SwiftUI
         guard let config = stored.config else { return nil }
         let drive = LibraryModel.drive
         guard let user = SteamCloudPaths.userFolder(drive: drive)?.url else {
-            throw EpicContentError.invalid("The Wine prefix has no user folder yet. Start a game once, then sync.")
+            throw EpicContentError.invalid("Wine 前缀里还没有用户文件夹。先启动一次游戏，再进行同步。")
         }
         let paths = EpicSavePaths(drive: drive, userFolder: user,
                                   installFolder: drive.appendingPathComponent(record.folder, isDirectory: true), accountID: account)
         guard let folder = paths.resolve(config.folder) else {
-            throw EpicContentError.invalid("This game keeps its saves in a place Madeira does not know yet.")
+            throw EpicContentError.invalid("这款游戏的存档位置 Madeira 暂时还不认识。")
         }
         return Context(record: record, config: config, folder: folder, account: account,
                        transport: EpicCloudHTTP(token: token, accountID: account))
@@ -152,7 +152,7 @@ import SwiftUI
         let latest = try await EpicCloudSaves.latest(app: app, transport: context.transport)
         guard let account = await EpicAPI.shared.account(), account.id == context.account,
               EpicLibrary.shared.signedIn, !EpicLibrary.shared.sessionRunning else {
-            throw EpicContentError.invalid("The account or game session changed. Try sync again when no game is running.")
+            throw EpicContentError.invalid("账户或游戏会话已变更。请在没有游戏运行时再次同步。")
         }
         let deviceMap = Dictionary(device.map { ($0.path, $0.sha) }, uniquingKeysWith: { a, _ in a })
         let verdict = EpicSavePlanner.decide(device: deviceMap, cloud: latest?.snapshot.files, baseline: records[app]?.baseline)
@@ -210,8 +210,8 @@ import SwiftUI
             switch looked.verdict {
             case .download: await download(app, looked)
             case .upload: await upload(app, looked)
-            case .inSync, .empty: remember(app, looked); update(app) { $0.note = looked.verdict == .empty ? "No saves yet." : "Already in sync." }
-            case .conflict: update(app) { $0.note = "The saves differ. Choose which to keep." }
+            case .inSync, .empty: remember(app, looked); update(app) { $0.note = looked.verdict == .empty ? "还没有存档。" : "已经是同步状态。" }
+            case .conflict: update(app) { $0.note = "两边的存档不一致，请选择要保留哪一份。" }
             }
         } catch {
             fail(app, error)
@@ -227,7 +227,7 @@ import SwiftUI
             guard let looked = try await look(app) else { update(app) { $0.phase = .unsupported }; return }
             show(app, looked)
             if useCloud {
-                guard looked.latest != nil else { update(app) { $0.note = "Epic has no saves for this game." }; return }
+                guard looked.latest != nil else { update(app) { $0.note = "Epic 上没有这款游戏的存档。" }; return }
                 await download(app, looked)
             } else {
                 await upload(app, looked)
@@ -257,7 +257,7 @@ import SwiftUI
     private func validate(_ context: Context) throws {
         guard Self.enabled, EpicLibrary.shared.signedIn, EpicLibrary.shared.accountID == context.account,
               !EpicLibrary.shared.sessionRunning else {
-            throw EpicContentError.invalid("The account or game session changed. Try sync again when no game is running.")
+            throw EpicContentError.invalid("账户或游戏会话已变更。请在没有游戏运行时再次同步。")
         }
     }
 
@@ -322,7 +322,7 @@ struct EpicCloudSection: View {
     @State private var confirmCloud = false
     @State private var confirmDevice = false
 
-    private static func when(_ date: Date?) -> String { date?.formatted(date: .abbreviated, time: .shortened) ?? "unknown date" }
+    private static func when(_ date: Date?) -> String { date?.formatted(date: .abbreviated, time: .shortened) ?? "日期未知" }
     private static func size(_ bytes: UInt64) -> String { ByteCountFormatter.string(fromByteCount: Int64(min(bytes, UInt64(Int64.max))), countStyle: .file) }
     private static func files(_ n: Int) -> String { "\(n) file\(n == 1 ? "" : "s")" }
 
@@ -341,7 +341,7 @@ struct EpicCloudSection: View {
             } header: {
                 Text("Epic Cloud saves")
             } footer: {
-                Text("Sync runs when Madeira starts and when this page opens. Replaced files are kept in Files › Madeira › Epic Cloud Backups. Sync now uploads newer device saves\(setting.autoUpload ? "; automatic upload is also on" : ""). If both sides changed, choose which saves to keep.")
+                Text("Madeira 启动时以及打开此页面时会自动同步。被替换的文件会保留在「文件 › Madeira › Epic Cloud Backups」中。「立即同步」会上传设备上较新的存档\(setting.autoUpload ? "; automatic upload is also on" : "")。如果两边都有改动，请选择要保留的存档。")
             }
             .task { await cloud.check(appName, automatic: true) }
         }
@@ -370,8 +370,8 @@ struct EpicCloudSection: View {
         case .conflict:
             Label("The saves on this device and in Epic's cloud differ", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
             VStack(alignment: .leading, spacing: 3) {
-                Text("Epic's cloud: \(Self.when(state.cloudDate)) · \(Self.files(state.cloudFiles)) · \(Self.size(state.cloudBytes))")
-                Text("This device: \(Self.when(state.deviceDate)) · \(Self.files(state.deviceFiles)) · \(Self.size(state.deviceBytes))")
+                Text("Epic 云端：\(Self.when(state.cloudDate)) · \(Self.files(state.cloudFiles)) · \(Self.size(state.cloudBytes))")
+                Text("本设备：\(Self.when(state.deviceDate)) · \(Self.files(state.deviceFiles)) · \(Self.size(state.deviceBytes))")
             }.font(.caption).foregroundStyle(.secondary)
             Text("Nothing is changed until you choose which to keep.").font(.caption).foregroundStyle(.secondary)
             Button("Keep Epic's saves…") { confirmCloud = true }

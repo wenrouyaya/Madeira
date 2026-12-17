@@ -237,10 +237,10 @@ enum IniSettingHelp {
         let chars = Array(key)
         guard chars.count > 1, chars[1].isUppercase else { return nil }
         switch chars[0] {
-        case "b": return "A switch: 1 is on, 0 is off."
-        case "i": return "A whole number."
-        case "u": return "A whole number, 0 or more."
-        case "f": return "A number that can have a decimal point."
+        case "b": return "开关：1 为开，0 为关。"
+        case "i": return "整数。"
+        case "u": return "大于等于 0 的整数。"
+        case "f": return "可以带小数点的数字。"
         case "s", "S": return "Text."
         default: return nil
         }
@@ -249,47 +249,47 @@ enum IniSettingHelp {
     /// Keys in lower case. Shared by Fallout 3, New Vegas, Oblivion and Skyrim unless a sentence says otherwise.
     static let known: [String: String] = [
         // [Display]
-        "isize w": "The game's width in pixels. Madeira's display size is set per game in Display; keep them the same.",
-        "isize h": "The game's height in pixels. Madeira's display size is set per game in Display; keep them the same.",
-        "bfull screen": "Full screen (1) or a window (0).",
-        "imultisample": "Anti-aliasing: smooths jagged edges. 0 is off and fastest; 2, 4 or 8 look smoother but cost a lot of speed.",
-        "imaxanisotropy": "Texture sharpness at an angle (anisotropic filtering), from 0 to 16. Higher looks sharper and costs a little speed.",
-        "ipresentinterval": "V-sync: 1 waits for the screen and stops tearing, 0 does not.",
-        "itexmipmapskip": "Texture quality: 0 is full, 1 is half size, 2 is a quarter. Higher saves memory and speed.",
-        "ishadowmapresolution": "The size of shadow textures. Lower (512 or 1024) is faster and blurrier.",
-        "iactorshadowcountext": "How many characters cast shadows outdoors. Lower is faster.",
-        "iactorshadowcountint": "How many characters cast shadows indoors. Lower is faster.",
-        "bshadowsongrass": "Grass gets shadows. Off is faster.",
-        "bdodepthoffield": "Blurs the background (depth of field). Off is faster and sharper.",
-        "busewaterreflections": "Water reflects the world. Off is faster.",
-        "flodfadeoutmultobjects": "How far away objects stay visible. Lower is faster.",
-        "flodfadeoutmultitems": "How far away small items stay visible. Lower is faster.",
-        "flodfadeoutmultactors": "How far away characters stay visible. Lower is faster.",
-        "fdefaultfov": "Field of view in degrees: how wide the camera sees.",
-        "sd3ddevice": "The graphics card the game last saw. Madeira keeps it in step with the Older NVIDIA card setting; changing it by hand makes the game reopen its launcher.",
+        "isize w": "游戏的宽度（像素）。Madeira 的显示尺寸在每款游戏的「显示」中设置，请保持两者一致。",
+        "isize h": "游戏的高度（像素）。Madeira 的显示尺寸在每款游戏的「显示」中设置，请保持两者一致。",
+        "bfull screen": "全屏（1）或窗口（0）。",
+        "imultisample": "抗锯齿：让锯齿边缘更平滑。0 为关闭且最快；2、4 或 8 更平滑，但会明显降低速度。",
+        "imaxanisotropy": "斜视角下的纹理清晰度（各向异性过滤），范围 0 到 16。越高越清晰，速度略有下降。",
+        "ipresentinterval": "垂直同步：1 会等待屏幕刷新以避免画面撕裂，0 则不等待。",
+        "itexmipmapskip": "纹理质量：0 为原尺寸，1 为一半，2 为四分之一。数值越高越省内存、越快。",
+        "ishadowmapresolution": "阴影纹理的尺寸。越低（512 或 1024）越快，但越模糊。",
+        "iactorshadowcountext": "户外有多少角色投射阴影。越低越快。",
+        "iactorshadowcountint": "室内有多少角色投射阴影。越低越快。",
+        "bshadowsongrass": "草地显示阴影。关闭更快。",
+        "bdodepthoffield": "模糊背景（景深）。关闭更快也更清晰。",
+        "busewaterreflections": "水面反射周围环境。关闭更快。",
+        "flodfadeoutmultobjects": "物体在多远距离内保持可见。越低越快。",
+        "flodfadeoutmultitems": "小物品在多远距离内保持可见。越低越快。",
+        "flodfadeoutmultactors": "角色在多远距离内保持可见。越低越快。",
+        "fdefaultfov": "视野角度（度）：镜头能看到的范围有多宽。",
+        "sd3ddevice": "游戏上次识别到的显卡。Madeira 会让它与「旧款 NVIDIA 显卡」设置保持一致；手动修改会让游戏重新打开它的启动器。",
         // [Grass]
-        "fgrassstartfadedistance": "How far away grass is drawn. Lower is faster.",
-        "imingrasssize": "Grass spacing: higher means less grass and more speed.",
+        "fgrassstartfadedistance": "草在多远距离内绘制。越低越快。",
+        "imingrasssize": "草的间距：越高草越少，速度越快。",
         // [General]
-        "ugridstoload": "How many cells (blocks of world) around you load in full detail. 5 is normal; higher is much slower and can crash.",
-        "ugriddistanttreerange": "How many cells away distant trees are drawn.",
-        "ugriddistantcount": "How many cells away the distant landscape and buildings are drawn.",
-        "uinterior cell buffer": "How many indoor areas stay in memory after you leave them.",
-        "uexterior cell buffer": "How many outdoor cells stay in memory after you leave them.",
-        "ipreloadsizelimit": "Memory, in bytes, set aside for loading things ahead of time.",
-        "bpreemptivelyunloadcells": "Frees areas from memory as soon as you leave them. Can lower memory use.",
-        "inumhwthreads": "How many processor threads the game plans for.",
-        "busethreadedai": "Runs characters' AI on its own thread.",
-        "isavegamebackupcount": "How many backup copies of a save are kept when you save over it.",
-        "ballowscriptedautosave": "Lets quests save the game automatically.",
-        "bdisplaymissingcontentdialogue": "Warns when a save needs a mod or add-on that is missing.",
-        "ssavegamesafecellid": "Where the game puts you if a save cannot load your spot. Leave it as it is.",
-        "slanguage": "The language the game's text is in.",
-        "sintrosequence": "The videos played at start. Empty skips them.",
-        "bloadfacegenheadegtfiles": "New Vegas: loads the files that colour characters' faces. On fixes faces that do not match their necks; it uses more memory.",
+        "ugridstoload": "你周围有多少个单元格（世界区块）以完整细节加载。5 为正常值；更高会慢很多，还可能崩溃。",
+        "ugriddistanttreerange": "远处的树木在多少个单元格范围内绘制。",
+        "ugriddistantcount": "远处的地形和建筑在多少个单元格范围内绘制。",
+        "uinterior cell buffer": "离开室内区域后，有多少个室内区域仍保留在内存中。",
+        "uexterior cell buffer": "离开户外单元格后，有多少个户外单元格仍保留在内存中。",
+        "ipreloadsizelimit": "预留用于提前加载内容的内存（字节）。",
+        "bpreemptivelyunloadcells": "离开某个区域后立即将其从内存中释放，可以降低内存占用。",
+        "inumhwthreads": "游戏按多少个处理器线程来规划。",
+        "busethreadedai": "让角色 AI 在独立线程上运行。",
+        "isavegamebackupcount": "覆盖存档时保留多少份备份。",
+        "ballowscriptedautosave": "允许任务自动保存游戏。",
+        "bdisplaymissingcontentdialogue": "当存档需要的 Mod 或附加内容缺失时发出警告。",
+        "ssavegamesafecellid": "存档无法加载你所在位置时，游戏会把你放到这里。请保持不变。",
+        "slanguage": "游戏文本使用的语言。",
+        "sintrosequence": "启动时播放的视频。留空则跳过。",
+        "bloadfacegenheadegtfiles": "New Vegas：加载为角色面部着色的文件。开启后可修复脸部和脖子颜色不一致的问题，但会占用更多内存。",
         // [Controls]
-        "busejoystick": "Controller support: 1 on, 0 off.",
-        "binvertyvalues": "Inverts looking up and down.",
+        "busejoystick": "手柄支持：1 为开，0 为关。",
+        "binvertyvalues": "反转视角的上下方向。",
     ]
 }
 
@@ -348,7 +348,7 @@ struct IniFilePicker: View {
             if let found {
                 let shown = query.isEmpty ? found : found.filter { $0.localizedCaseInsensitiveContains(query) }
                 if shown.isEmpty {
-                    Text(found.isEmpty ? "No .ini files in the game's folder or Documents › My Games yet. A game often writes its files the first time it runs." : "No file matches.")
+                    Text(found.isEmpty ? "游戏文件夹和「文档 › My Games」中还没有 .ini 文件。游戏通常会在第一次运行时写入这些文件。" : "没有匹配的文件。")
                         .foregroundStyle(.secondary)
                 }
                 ForEach(shown, id: \.self) { file in
@@ -370,7 +370,7 @@ struct IniFilePicker: View {
                 HStack { ProgressView(); Text("Looking for .ini files").foregroundStyle(.secondary) }
             }
         }
-        .searchable(text: $query, prompt: "File name")
+        .searchable(text: $query, prompt: "文件名")
         .navigationTitle("Add .ini file").navigationBarTitleDisplayMode(.inline)
         .task {
             guard found == nil else { return }
@@ -406,7 +406,7 @@ struct IniFileEditor: View {
                 ForEach(document.sections, id: \.name) { group in
                     let rows = query.isEmpty ? group.settings : group.settings.filter { $0.key.localizedCaseInsensitiveContains(query) || group.name.localizedCaseInsensitiveContains(query) }
                     if !rows.isEmpty {
-                        Section(group.name.isEmpty ? "Settings" : "[\(group.name)]") {
+                        Section(group.name.isEmpty ? "设置" : "[\(group.name)]") {
                             ForEach(rows) { setting in row(setting) }
                         }
                     }
@@ -415,7 +415,7 @@ struct IniFileEditor: View {
                 ProgressView()
             }
         }
-        .searchable(text: $query, prompt: "Setting or section")
+        .searchable(text: $query, prompt: "设置项或分区")
         .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) { Button("Save") { save() }.disabled(!changed) }
@@ -424,8 +424,8 @@ struct IniFileEditor: View {
         .alert(info?.key ?? "", isPresented: Binding(get: { info != nil }, set: { if !$0 { info = nil } }), presenting: info) { _ in
             Button("OK") {}
         } message: { setting in
-            let section = setting.section.isEmpty ? "" : "In [\(setting.section)]. "
-            Text(section + (IniSettingHelp.describe(key: setting.key) ?? "No description for this setting yet."))
+            let section = setting.section.isEmpty ? "" : "位于 [\(setting.section)]。"
+            Text(section + (IniSettingHelp.describe(key: setting.key) ?? "这个设置项还没有说明。"))
         }
     }
 
@@ -451,7 +451,7 @@ struct IniFileEditor: View {
             Text(setting.key).font(.callout.monospaced())
             Button { info = setting } label: { Image(systemName: "info.circle") }
                 .buttonStyle(.borderless).foregroundStyle(.blue)
-                .accessibilityLabel("About \(setting.key)")
+                .accessibilityLabel("关于 \(setting.key)")
         }
     }
 
@@ -463,14 +463,14 @@ struct IniFileEditor: View {
 
     private func load() {
         guard let data = try? Data(contentsOf: url), let decoded = IniFileText(data: data) else {
-            error = "This file could not be read. It may have been moved or deleted."
+            error = "无法读取这个文件，它可能已被移动或删除。"
             return
         }
         original = data; encoding = decoded
         document = IniDocument(text: decoded.text)
         changed = false
         if let saved = GameIniFiles.savedFingerprint(file), saved != GameIniFiles.fingerprint(data) {
-            note = "The game changed this file after it was last saved here. Check your changes are still set."
+            note = "上次在这里保存后，游戏又修改了这个文件。请检查你的更改是否仍然生效。"
         }
     }
 
@@ -478,7 +478,7 @@ struct IniFileEditor: View {
         guard let document, let encoding, let out = encoding.data(document.text) else { return }
         // A game running (or another app) may have written it since it opened here.
         if let now = try? Data(contentsOf: url), now != original {
-            error = "The file changed while it was open here, so nothing was saved. Go back and open it again."
+            error = "文件在这里打开期间发生了变化，因此没有保存任何内容。请返回后重新打开。"
             return
         }
         do {
@@ -487,7 +487,7 @@ struct IniFileEditor: View {
             GameIniFiles.setSavedFingerprint(GameIniFiles.fingerprint(out), for: file)
             LogStore.shared.log("[ini-editor] saved \(file)")
         } catch {
-            self.error = "Not saved: \(error.localizedDescription)"
+            self.error = "未保存：\(error.localizedDescription)"
         }
     }
 }

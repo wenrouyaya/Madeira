@@ -111,7 +111,7 @@ import UserNotifications
         requestNotificationPermission()
         if #available(iOS 26.0, *), Self.continuedEnabled { submitContinued() }
         if #available(iOS 26.0, *), let task = continued as? BGContinuedProcessingTask {
-            task.updateTitle("Downloading \(name)", subtitle: "\(source) download in Madeira")
+            task.updateTitle("正在下载 \(name)", subtitle: "Madeira 下载中 · \(source)")
         }
         if isBackground { beginGrace() }
     }
@@ -119,10 +119,10 @@ import UserNotifications
     func progress(_ progress: SteamDownloadProgress) {
         self.progress(doneBytes: progress.doneBytes, totalBytes: progress.totalBytes)
         if #available(iOS 26.0, *), let task = continued as? BGContinuedProcessingTask {
-            let source = progress.pcName.map { progress.pcDropped ? "From Steam's servers" : "From \($0) on this network" } ?? "From Steam's servers"
+            let source = progress.pcName.map { progress.pcDropped ? "来自 Steam 服务器" : "来自本网络中的 \($0)" } ?? "来自 Steam 服务器"
             if source != lastSource, progress.phase == .downloading {
                 lastSource = source
-                task.updateTitle("Downloading \(currentName)", subtitle: source)
+                task.updateTitle("正在下载 \(currentName)", subtitle: source)
             }
         }
     }
@@ -143,8 +143,8 @@ import UserNotifications
     func downloadEnded(appID: Int, name: String, outcome: Outcome, queueEmpty: Bool) {
         if isBackground {
             switch outcome {
-            case .completed: notify("\(name) is ready to play", body: "The \(source) download finished.")
-            case .failed(let reason): notify("\(name) download stopped", body: reason)
+            case .completed: notify("\(name) 已可以开玩", body: "下载已完成（\(source)）。")
+            case .failed(let reason): notify("\(name) 下载已停止", body: reason)
             case .paused: break
             }
         }
@@ -166,8 +166,8 @@ import UserNotifications
             guard ok else { log("register refused id-suffix=\(suffix)"); return }
             registered = identifier
         }
-        let request = BGContinuedProcessingTaskRequest(identifier: identifier, title: "Downloading \(currentName)",
-                                                       subtitle: "\(source) download in Madeira")
+        let request = BGContinuedProcessingTaskRequest(identifier: identifier, title: "正在下载 \(currentName)",
+                                                       subtitle: "Madeira 下载中 · \(source)")
         request.strategy = .fail
         do {
             try BGTaskScheduler.shared.submit(request)
@@ -187,7 +187,7 @@ import UserNotifications
             DispatchQueue.main.async {
                 self?.log("continued-processing expired; pausing downloads")
                 self?.pauseDownloads?()
-                self?.notify("Download paused", body: "Open Madeira to continue downloading.")
+                self?.notify("下载已暂停", body: "打开 Madeira 以继续下载。")
                 self?.finishContinued(success: false)
             }
         }
@@ -214,7 +214,7 @@ import UserNotifications
                 if self.continued == nil {
                     self.log("background time over; pausing downloads")
                     self.pauseDownloads?()
-                    self.notify("Download paused", body: "Open Madeira to continue downloading.")
+                    self.notify("下载已暂停", body: "打开 Madeira 以继续下载。")
                 }
                 self.endGrace()
             }

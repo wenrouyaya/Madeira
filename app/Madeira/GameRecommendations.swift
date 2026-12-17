@@ -102,15 +102,15 @@ struct GameRecommendation: Equatable {
         if let nvidia { parts.append("NVIDIA \(nvidia ? "on" : "off")") }
         if let olderNvidia { parts.append("older NVIDIA card \(olderNvidia ? "on" : "off")") }
         if let wineVCRT { parts.append("Wine's C++ runtime \(wineVCRT ? "on" : "off")") }
-        if fastSync == false { parts.append("fast synchronization off") }
+        if fastSync == false { parts.append("关闭快速同步") }
         if let semaphoreFastPath { parts.append("fast semaphore waits \(semaphoreFastPath ? "on" : "off")") }
         if let fpsMode {
-            let label = [1: "60", 3: "30", 4: "40", 0: "display maximum", 2: "uncapped"][fpsMode] ?? "\(fpsMode)"
-            parts.append("FPS limit \(label)")
+            let label = [1: "60", 3: "30", 4: "40", 0: "屏幕最高刷新率", 2: "uncapped"][fpsMode] ?? "\(fpsMode)"
+            parts.append("FPS 上限 \(label)")
         }
-        if let resolution { parts.append(resolution == Self.screen720 ? "this screen's shape at 720 lines" : resolution) }
-        if launchMode == "desktop" { parts.append("starts in the Wine desktop") }
-        if startServices == true { parts.append("Windows services first") }
+        if let resolution { parts.append(resolution == Self.screen720 ? "按本屏幕比例、720 行" : resolution) }
+        if launchMode == "desktop" { parts.append("在 Wine 桌面中启动") }
+        if startServices == true { parts.append("先启动 Windows 服务") }
         return parts.joined(separator: ", ")
     }
 }
@@ -1097,7 +1097,7 @@ enum GameRecommendations {
     /// back: Madeira Dock spun on "Loading Steam" before Thumper. The game lists that
     /// were tested with those defaults keep them. No switches.
     static let standard = GameRecommendation(
-        id: "standard", title: "games without a list of their own", version: 3,
+        id: "standard", title: "没有专属推荐的游戏", version: 3,
         config: """
         # Madeira's recommended settings for a game without a list of its own.
         # Reset to Recommended, at the bottom of the game's settings, brings them back.

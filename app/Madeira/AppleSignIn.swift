@@ -203,15 +203,15 @@ private let secondFactorCallback: MadeiraAppleTwoFactorCallback = { context, req
         /// The sign-in Madeira keeps, for the team this copy was signed by: a profile
         /// from any other team does not renew it.
         func account(appleID: String, signedBy team: String?, through servers: [String]) throws -> SigningAccount {
-            guard let team else { throw Failure.failed("This copy of Madeira has no provisioning profile to renew.") }
+            guard let team else { throw Failure.failed("此 Madeira 副本没有可续期的描述文件。") }
             guard teams.contains(where: { $0.id == team }) else {
-                throw Failure.failed("That is not the Apple ID this copy of Madeira was signed with (team \(team)). "
-                    + "Sign in with the Apple ID it was installed with.")
+                throw Failure.failed("这不是签名此 Madeira 副本时所用的 Apple ID（团队 \(team)）。"
+                    + "请使用安装它时所用的 Apple ID 登录。")
             }
             let account = SigningAccount(version: SigningAccount.version, teamID: team, adsID: adsID, token: token,
                                          tokenExpires: tokenExpires, anisetteIdentifier: anisetteIdentifier,
                                          anisetteProvisioning: anisetteProvisioning, anisetteServers: servers, appleID: appleID)
-            guard account.usable else { throw Failure.failed("Apple's answer held no sign-in Madeira can use.") }
+            guard account.usable else { throw Failure.failed("Apple 的回应中没有 Madeira 可用的登录信息。") }
             return account
         }
     }
@@ -225,7 +225,7 @@ private let secondFactorCallback: MadeiraAppleTwoFactorCallback = { context, req
         var errorDescription: String? {
             switch self {
             case .cancelled: return nil
-            case .anisette(let why): return "No anisette server gave an answer Apple takes (\(why)). Try again later."
+            case .anisette(let why): return "没有 anisette 服务器给出 Apple 接受的回应（\(why)）。请稍后再试。"
             case .failed(let why): return why
             }
         }
@@ -273,7 +273,7 @@ private let secondFactorCallback: MadeiraAppleTwoFactorCallback = { context, req
         // The held identity gets its own two servers, then a new one gets them all.
         var attempts = held.map { held in servers(after: held.anisetteServers).prefix(2).map { ($0, Optional(held)) } } ?? []
         attempts += servers(after: []).map { ($0, nil) }
-        var failure = Failure.anisette("none was tried")
+        var failure = Failure.anisette("未尝试任何服务器")
         let context = Unmanaged.passUnretained(bridge).toOpaque()
         for (server, identity) in attempts {
             var result: UnsafeMutablePointer<CChar>?
@@ -283,12 +283,12 @@ private let secondFactorCallback: MadeiraAppleTwoFactorCallback = { context, req
             let code = madeira_apple_sign_in(appleID, password, server, identifier, identifier?.count ?? 0,
                                              provisioning, provisioning?.count ?? 0, secondFactorCallback, context, &result, &error)
             let answer = result.map { String(cString: $0) }
-            let why = error.map { String(cString: $0) } ?? "no reason given"
+            let why = error.map { String(cString: $0) } ?? "未给出原因"
             madeira_rppairing_string_free(result)
             madeira_rppairing_string_free(error)
             switch code {
             case 0:
-                guard let answer = answer.flatMap(Answer.init(json:)) else { throw Failure.failed("Apple's answer held no sign-in Madeira can use.") }
+                guard let answer = answer.flatMap(Answer.init(json:)) else { throw Failure.failed("Apple 的回应中没有 Madeira 可用的登录信息。") }
                 return (answer, server)
             case 1: throw Failure.cancelled
             case 2: failure = .anisette(why)
@@ -323,7 +323,7 @@ private let secondFactorCallback: MadeiraAppleTwoFactorCallback = { context, req
         case .success(let account):
             guard SigningAccountStore.store(account) else {
                 phase = .entering
-                failure = "Madeira couldn't keep the sign-in in this device's Keychain."
+                failure = "Madeira 无法将登录信息保存到本设备的钥匙串中。"
                 LogStore.shared.log("[signing] sign-in failed: keychain", level: .error)
                 return
             }
@@ -373,7 +373,7 @@ struct AppleSignInSheet: View {
             Form {
                 if let prompt { secondFactor(prompt) } else { credentials }
             }
-            .navigationTitle(prompt.map { $0.expectsCode ? "Two-Factor Code" : "Choose How to Get a Code" } ?? "Apple ID")
+            .navigationTitle(prompt.map { $0.expectsCode ? "双重认证验证码" : "选择获取验证码的方式" } ?? "Apple ID")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -427,7 +427,7 @@ struct AppleSignInSheet: View {
                 Label(failure, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red)
             }
         } footer: {
-            Text("Sign in with the Apple ID this copy of Madeira was installed with. Madeira signs in to Apple itself: your password does not leave this device and is not kept. What is kept, in this device's Keychain, is a token for Apple's developer service. An anisette server (\(URL(string: AppleSignIn.anisetteServers[0])?.host ?? "") first) supplies the device data Apple asks for, and sees neither your Apple ID nor your password.")
+            Text("请使用安装此 Madeira 副本时所用的 Apple ID 登录。Madeira 会直接登录 Apple：你的密码不会离开本设备，也不会被保存。保存在本设备钥匙串中的，只是 Apple 开发者服务的令牌。Apple 所需的设备数据由 anisette 服务器（优先使用 \(URL(string: AppleSignIn.anisetteServers[0])?.host ?? "")）提供，它既看不到你的 Apple ID，也看不到你的密码。")
         }
         .disabled(signIn.working)
     }
@@ -464,16 +464,16 @@ struct AppleSignInSheet: View {
         Section {
             // Every other way to a code, leaving out the one in use.
             switch prompt.method {
-            case .device: option("Send a new code to my devices", "arrow.clockwise", .resend)
-            case .sms: option("Text me a new code", "arrow.clockwise", .resend)
+            case .device: option("向我的设备发送新验证码", "arrow.clockwise", .resend)
+            case .sms: option("通过短信发送新验证码", "arrow.clockwise", .resend)
             case .choose: EmptyView()
             }
             if prompt.method != .device {
-                option("Send a code to my Apple devices", "laptopcomputer.and.iphone", .devices)
+                option("向我的 Apple 设备发送验证码", "laptopcomputer.and.iphone", .devices)
             }
             ForEach(prompt.numbers) { number in
                 if number.takesTexts, !(prompt.method == .sms && number.id == prompt.selectedNumberId) {
-                    option("Text \(number.number)", "message", .sms(number.id))
+                    option("发短信到 \(number.number)", "message", .sms(number.id))
                 }
             }
         } header: {
@@ -488,18 +488,18 @@ struct AppleSignInSheet: View {
 
     private func instructions(for prompt: TwoFactorPrompt) -> String {
         switch prompt.method {
-        case .device: return "Enter the code Apple just sent to your trusted devices."
-        case .sms: return "Enter the code Apple texted to \(prompt.selectedNumber?.number ?? "your phone")."
-        case .choose: return "Choose how Apple should send your verification code."
+        case .device: return "请输入 Apple 刚刚发送到你受信任设备上的验证码。"
+        case .sms: return "请输入验证码，Apple 已通过短信发送至 \(prompt.selectedNumber?.number ?? "your phone")."
+        case .choose: return "选择 Apple 发送验证码的方式。"
         }
     }
 
     private func status(for answer: TwoFactorAnswer, in prompt: TwoFactorPrompt) -> String {
         switch answer {
-        case .code: return "Checking the code…"
-        case .resend: return "Requesting a new code…"
-        case .devices: return "Sending a code to your devices…"
-        case .sms(let id): return "Texting a code to \(prompt.numbers.first { $0.id == id }?.number ?? "your phone")…"
+        case .code: return "正在验证验证码…"
+        case .resend: return "正在请求新验证码…"
+        case .devices: return "正在向你的设备发送验证码…"
+        case .sms(let id): return "正在通过短信发送验证码至 \(prompt.numbers.first { $0.id == id }?.number ?? "your phone")…"
         }
     }
 }

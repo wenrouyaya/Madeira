@@ -34,9 +34,9 @@ enum EADownloadError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .diskSpace(let needed):
-            return "Not enough free space on this device: this download needs about \(ByteCountFormatter.string(fromByteCount: needed, countStyle: .file)) more. Free some space, then try again."
-        case .file(let reason): return "A game file could not be downloaded from EA (\(reason)). Try again to continue."
-        case .unsafePath(let name): return "EA's build names a file outside the game's folder (\(name))."
+            return "设备可用空间不足：此下载还需要约 \(ByteCountFormatter.string(fromByteCount: needed, countStyle: .file)) 空间。请释放一些空间后重试。"
+        case .file(let reason): return "无法从 EA 下载某个游戏文件（\(reason)）。请重试以继续。"
+        case .unsafePath(let name): return "EA 的版本中有文件位于游戏文件夹之外（\(name)）。"
         }
     }
 }
@@ -275,7 +275,7 @@ final class EADownloader: @unchecked Sendable {
     /// present file's CRC (repair). Cancellation pauses: the journal keeps what finished.
     func install(archive: EABuildArchive, folder: URL, previous: [EAZipEntry]?, verifyAll: Bool, journal journalURL: URL,
                  progress publish: @escaping @Sendable (EADownloadProgress) -> Void) async throws -> Result {
-        let meter = EAMeter(EADownloadProgress(phase: .preparing, step: "Checking the game's folder"), publish: publish)
+        let meter = EAMeter(EADownloadProgress(phase: .preparing, step: "正在检查游戏文件夹"), publish: publish)
         let journal = EAJournal(url: journalURL)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let files = archive.files

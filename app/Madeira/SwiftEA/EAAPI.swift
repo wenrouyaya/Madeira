@@ -35,15 +35,15 @@ enum EAAPIError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .signedOut: return "Sign in to EA to continue."
+        case .signedOut: return "请登录 EA 以继续。"
         case .http(let status):
-            if status == 401 || status == 403 { return "EA refused the request (HTTP \(status)). Sign in again in Settings › EA app." }
-            return "EA's server answered with HTTP \(status). Try again later."
-        case .graphQL(let message): return "EA's server declined the request: \(message)"
-        case .invalid(let what): return "EA sent an unexpected answer (\(what))."
-        case .noBuild: return "EA has no PC build of this game for Madeira to download."
-        case .noLauncher: return "The game's files downloaded, but they do not say which program starts the game (__Installer/installerdata.xml). Add the game with + and choose its .exe."
-        case .license(let reason): return "EA did not give this game a licence (\(reason)). Check that your account owns it and try again."
+            if status == 401 || status == 403 { return "EA 拒绝了请求（HTTP \(status)）。请在「设置 › EA app」中重新登录。" }
+            return "EA 服务器返回了 HTTP \(status)。请稍后再试。"
+        case .graphQL(let message): return "EA 服务器拒绝了请求：\(message)"
+        case .invalid(let what): return "EA 返回了意外的响应（\(what)）。"
+        case .noBuild: return "EA 没有此游戏可供 Madeira 下载的 PC 版本。"
+        case .noLauncher: return "游戏文件已下载，但其中没有说明由哪个程序启动游戏（__Installer/installerdata.xml）。请用 + 添加游戏并选择它的 .exe。"
+        case .license(let reason): return "EA 没有为此游戏发放许可证（\(reason)）。请确认你的账户拥有该游戏，然后重试。"
         }
     }
 
@@ -435,7 +435,7 @@ final class EAAPI: @unchecked Sendable {
         request.httpBody = try JSONSerialization.data(withJSONObject: ["operationName": operation, "query": query, "variables": variables])
         let json = try await object(try await authorized(request), method: method)
         if let errors = json["errors"] as? [[String: Any]], let first = errors.first {
-            let message = (first["message"] as? String) ?? "unknown error"
+            let message = (first["message"] as? String) ?? "未知错误"
             EALog.event("[ea-api] \(method) failed reason=graphql")
             throw EAAPIError.graphQL(message)
         }

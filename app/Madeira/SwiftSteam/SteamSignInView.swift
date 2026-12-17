@@ -25,7 +25,7 @@ struct SteamSignInView: View {
                 Section {
                     VStack(alignment: .leading, spacing: 8) {
                         Label("Sign in to Steam", systemImage: "person.crop.circle.fill").font(.title2.bold())
-                        Text("Madeira keeps a Steam sign-in so it can start your Steam games with your own account.")
+                        Text("Madeira 会保存 Steam 登录，以便用你自己的账户启动 Steam 游戏。")
                             .foregroundStyle(.secondary)
                     }.padding(.vertical, 4)
                 }
@@ -35,9 +35,9 @@ struct SteamSignInView: View {
                     guardSection(prompt)
                 } else {
                     Section {
-                        Picker("Sign-in method", selection: $method) {
+                        Picker("登录方式", selection: $method) {
                             Text("Password").tag(SteamSignInModel.SignInMethod.password)
-                            Text("QR code").tag(SteamSignInModel.SignInMethod.qr)
+                            Text("二维码").tag(SteamSignInModel.SignInMethod.qr)
                         }.pickerStyle(.segmented)
                     }
                     if method == .password { passwordSection } else { qrSection }
@@ -46,7 +46,7 @@ struct SteamSignInView: View {
                     Section { Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red) }
                 }
                 Section {
-                    Text("Madeira signs in with Steam directly. Your password is sent only to Steam and is never stored. A sign-in token is kept in this device's Keychain until you sign out.")
+                    Text("Madeira 直接通过 Steam 登录。你的密码只会发送给 Steam，绝不会被保存。登录令牌会保存在本设备的钥匙串中，直到你退出登录。")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
             }
@@ -74,16 +74,16 @@ struct SteamSignInView: View {
 
     private func signedInSection(_ name: String) -> some View {
         Section {
-            LabeledContent("Account", value: name)
+            LabeledContent("账户", value: name)
             Button("Sign out", role: .destructive) { steam.signOut() }
         } footer: {
-            Text("Signing out removes the token from this device's Keychain.")
+            Text("退出登录会从本设备的钥匙串中移除令牌。")
         }
     }
 
     private var passwordSection: some View {
         Section {
-            TextField("Steam account name", text: $account)
+            TextField("Steam 账户名", text: $account)
                 .textContentType(.username).textInputAutocapitalization(.never).autocorrectionDisabled()
                 .focused($focus, equals: .account).submitLabel(.next).onSubmit { focus = .password }
             SecureField("Password", text: $password)
@@ -96,7 +96,7 @@ struct SteamSignInView: View {
                 }
             }.disabled(account.trimmingCharacters(in: .whitespaces).isEmpty || password.isEmpty || steam.signInBusy)
         } footer: {
-            Text("Use your Steam account name, which can differ from your email address.")
+            Text("请使用 Steam 账户名，它可能与你的电子邮件地址不同。")
         }
     }
 
@@ -110,8 +110,8 @@ struct SteamSignInView: View {
         Section {
             if let type = prompt.codeType {
                 Text(type == .device
-                     ? "Enter the Steam Guard code shown in the Steam app on your phone."
-                     : "Enter the code Steam sent to your email" + (prompt.hint.isEmpty ? "." : " (\(prompt.hint))."))
+                     ? "请输入手机上 Steam App 中显示的 Steam Guard 验证码。"
+                     : "请输入 Steam 发送到你邮箱的验证码" + (prompt.hint.isEmpty ? "." : "（\(prompt.hint)）。"))
                 TextField("Code", text: $code)
                     .textContentType(.oneTimeCode).textInputAutocapitalization(.characters).autocorrectionDisabled()
                     .font(.title3.monospaced()).focused($focus, equals: .code)
@@ -119,19 +119,19 @@ struct SteamSignInView: View {
                 Button {
                     steam.submitGuardCode(code)
                 } label: {
-                    HStack { Text("Continue").fontWeight(.semibold); if steam.signInBusy { Spacer(); ProgressView() } }
+                    HStack { Text("继续").fontWeight(.semibold); if steam.signInBusy { Spacer(); ProgressView() } }
                 }.disabled(code.trimmingCharacters(in: .whitespaces).count < 5 || steam.signInBusy)
             }
             if prompt.canApprove {
                 HStack(spacing: 12) {
                     ProgressView()
                     Text(prompt.codeType == nil
-                         ? "Approve this sign-in in the Steam app on your phone."
-                         : "Or approve this sign-in in the Steam app.")
+                         ? "请在手机上的 Steam App 中批准此次登录。"
+                         : "或者在 Steam App 中批准此次登录。")
                         .foregroundStyle(.secondary)
                 }
             }
-            Button("Start over", role: .cancel) { code = ""; steam.cancelSignIn() }
+            Button("重新开始", role: .cancel) { code = ""; steam.cancelSignIn() }
         } header: { Text("Steam Guard") }
     }
 
@@ -142,18 +142,18 @@ struct SteamSignInView: View {
                     .frame(maxWidth: 240).padding(12)
                     .background(Color.white, in: RoundedRectangle(cornerRadius: 14))
                     .frame(maxWidth: .infinity)
-                    .accessibilityLabel("Steam sign-in QR code")
-                Text("On another device, open the Steam app, go to Steam Guard, and scan this code.")
+                    .accessibilityLabel("Steam 登录二维码")
+                Text("在另一台设备上打开 Steam App，进入 Steam Guard，然后扫描这个二维码。")
                 if let link = steam.qrLink {
                     Button { UIApplication.shared.open(link) } label: {
-                        Label("Open in the Steam app on this device", systemImage: "arrow.up.forward.app")
+                        Label("在本设备的 Steam App 中打开", systemImage: "arrow.up.forward.app")
                     }
                 }
-                HStack(spacing: 12) { ProgressView(); Text("Waiting for approval…").foregroundStyle(.secondary) }
+                HStack(spacing: 12) { ProgressView(); Text("正在等待批准…").foregroundStyle(.secondary) }
             } else if steam.signInBusy {
-                HStack(spacing: 12) { ProgressView(); Text("Getting a sign-in code…").foregroundStyle(.secondary) }
+                HStack(spacing: 12) { ProgressView(); Text("正在获取登录二维码…").foregroundStyle(.secondary) }
             } else {
-                Button("Get a new code") { steam.beginQR() }
+                Button("获取新的二维码") { steam.beginQR() }
             }
         }
     }
