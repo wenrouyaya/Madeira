@@ -206,7 +206,7 @@ enum VCRedistInstaller {
         }
         let missing = wanted.subtracting(found.keys).sorted()
         guard missing.isEmpty else {
-            throw VCRedistError.message("\(package.fileName) 中缺少 \(missing.joined(separator: ", "）。Microsoft 可能更改了安装程序；此版本锁定的是 \(VCRedistPin.version)。")
+            throw VCRedistError.message("\(package.fileName) 中缺少 \(missing.joined(separator: "、"))。Microsoft 可能更改了安装程序；此版本锁定的是 \(VCRedistPin.version)。")
         }
         return found
     }
